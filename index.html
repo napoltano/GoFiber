@@ -90,6 +90,8 @@ textarea.in{min-height:96px;resize:vertical}
 .tag{font-size:12.5px;font-weight:700;color:#fff;padding:2px 9px;border-radius:6px}
 .t-Assurance{background:#d13a2f;color:#fff}.t-Delivery{background:#14171c;color:#fff}:root[data-theme=dark] .t-Delivery{background:#eceef1;color:#14171c}
 .seg.tipo input:checked+span.k-Assurance{background:#d13a2f;border-color:#d13a2f;color:#fff}
+.pill.pfsp{background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--pri);display:inline-flex;align-items:center;gap:4px}.pill.pfsp .i{width:14px;height:14px}
+.samepfs{border:1px solid var(--pri);border-radius:14px;padding:12px 14px;margin-top:14px}.samepfs h4{margin:0 0 6px;display:flex;align-items:center;gap:6px;font-size:16px}.samepfs h4 .i{width:18px;height:18px;color:var(--pri)}.sprow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}.spi{flex:1 1 220px;min-width:0;font-size:14px}.spi .tag,.spi .pill{margin-left:4px}
 .offh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#64748b 14%,transparent);border:1px dashed #64748b;font-size:14px}.offh .i{width:18px;height:18px}.offh span{color:var(--mute)}.pill.offp{background:#475569;color:#fff}
 .antib{grid-column:1/-1;background:var(--yel);color:var(--yink);font-weight:700;font-size:14px;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px -2px 2px}
 .antib b{font-family:var(--hf);font-size:18px;letter-spacing:.06em}
@@ -393,6 +395,8 @@ const S={db:null,user:null,assets:null,admin:false,me:null,state:'load',
 
 const tecsOf=p=>Array.isArray(p?.tecnici)?p.tecnici:(p?.tecnicoId?[p.tecnicoId]:[]);
 const statoOf=(id,p)=>S.es.has(id)?'fatta':(tecsOf(p).length?'assegnata':'libera');
+const samePfs=(id,p)=>p&&p.pfs?[...S.pr].filter(([i,q])=>i!==id&&q.pfs&&pk(q.pfs)===pk(p.pfs)&&!S.es.has(i)).sort((a,b)=>prCmp(a[1],b[1])):[];
+let PFSN=new Map();const pfsCountAll=()=>{PFSN=new Map();for(const [id,p] of S.pr){if(!p.pfs||S.es.has(id))continue;const k=pk(p.pfs);PFSN.set(k,(PFSN.get(k)||0)+1)}};
 const teamNames=p=>tecsOf(p).map(id=>tecName(id)).join(' + ')||'Non assegnata';
 const pk=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const navLL=(lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
@@ -555,7 +559,7 @@ const gemDay=g=>{g=String(g||'oggi').toLowerCase().trim();const d=new Date();
   if(m){const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):String(d.getFullYear());return `${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`}return today()};
 const gemFascia=v=>{v=String(v||'').replace(/\s/g,'');if(!v)return '';const f=F.find(x=>x.k===v.replace(':','')||x.a===v||x.a.replace(/^0/,'')===v.replace(/^0/,'')||v.startsWith(x.a)||v.replace(':','').startsWith(x.k));return f?f.k:''};
 const gemMine=p=>S.admin||tecsOf(p).includes(S.me);
-const gemBrief=(id,p)=>({ordine:p.ordine||'',tipo:p.tipo||'',committente:p.committente||'',rete:p.rete||'',giorno:p.data||'',fascia:fascia(p.fascia).a+(fascia(p.fascia).b?'-'+fascia(p.fascia).b:''),indirizzo:p.indirizzo||'',pfs:p.pfs||'',id_risorsa:p.idRisorsa||'',stato:S.es.has(id)?'completata':'da fare',...(p.offline?{offline:true}:{}),...(p.notaPr?{nota:p.notaPr}:{}),tecnici:tecsOf(p).map(tecName).join(', '),...(p.anticipo?{anticipo:true}:{})});
+const gemBrief=(id,p)=>({ordine:p.ordine||'',tipo:p.tipo||'',committente:p.committente||'',rete:p.rete||'',giorno:p.data||'',fascia:fascia(p.fascia).a+(fascia(p.fascia).b?'-'+fascia(p.fascia).b:''),indirizzo:p.indirizzo||'',pfs:p.pfs||'',id_risorsa:p.idRisorsa||'',stato:S.es.has(id)?'completata':'da fare',...(p.offline?{offline:true}:{}),...(samePfs(id,p).length?{altre_sullo_stesso_pfs:samePfs(id,p).length}:{}),...(p.notaPr?{nota:p.notaPr}:{}),tecnici:tecsOf(p).map(tecName).join(', '),...(p.anticipo?{anticipo:true}:{})});
 function gemFindPr(q){q=String(q||'').trim().toLowerCase();if(!q)return{list:[]};const nq=q.replace(/[^a-z0-9]/g,'');
   const all=[...S.pr].filter(([id,p])=>gemMine(p));
   const exact=all.filter(([,p])=>[p.ordine,p.idRisorsa,p.pfs].some(v=>v&&String(v).toLowerCase().replace(/[^a-z0-9]/g,'')===nq));if(exact.length===1)return{pick:exact[0],list:exact};
@@ -812,7 +816,7 @@ function filtered(){
 function rowHTML(id,p,st){const fa=fascia(p.fascia),team=tecsOf(p);
   const who=S.admin?`<span>${team.length>1?'Tecnici':'Tecnico'} <b>${esc(teamNames(p))}</b></span>`:(team.length>1?`<span>In coppia con <b>${esc(team.filter(x=>x!==S.me).map(tecName).join(' + '))}</b></span>`:'');
   return `<article class="row st-${st}" tabindex="0" data-open="${esc(id)}">${isAnti(id,p)?`<div class="antib"><b>ANTICIPO</b><span>prevista ${esc(dayName(p.data))} · puoi farla prima</span></div>`:''}<div class="when"><b>${fa.a}</b><span>${fa.b}</span></div>
-      <div><div class="top2">${tipoTag(p)}<span class="tag c-${esc(p.committente)}">${esc(p.committente)}</span>${reteTag(p)}${(([c,l])=>`<span class="pill ${c}">${l}</span>`)(stLab(id,st))}${p.offline?'<span class="pill offp">Offline</span>':''}${lastRim(p)&&st!=='fatta'?`<span class="pill wait">Rimodulata${p.rimod.length>1?' ×'+p.rimod.length:''} · era ${esc(dmy(lastRim(p).daData))} ${esc(fascia(lastRim(p).daFascia).a)}</span>`:''}${p.ora&&st!=='fatta'?`<span class="pill neu">Ore ${esc(p.ora)}</span>`:''}</div>
+      <div><div class="top2">${tipoTag(p)}<span class="tag c-${esc(p.committente)}">${esc(p.committente)}</span>${reteTag(p)}${(([c,l])=>`<span class="pill ${c}">${l}</span>`)(stLab(id,st))}${p.offline?'<span class="pill offp">Offline</span>':''}${(()=>{if(!p.pfs)return '';const n=(PFSN.get(pk(p.pfs))||0)-(S.es.has(id)?0:1);return n>0?`<span class="pill pfsp" title="Altre pratiche da fare sullo stesso PFS">${ic('pin')}Stesso PFS +${n}</span>`:''})()}${lastRim(p)&&st!=='fatta'?`<span class="pill wait">Rimodulata${p.rimod.length>1?' ×'+p.rimod.length:''} · era ${esc(dmy(lastRim(p).daData))} ${esc(fascia(lastRim(p).daFascia).a)}</span>`:''}${p.ora&&st!=='fatta'?`<span class="pill neu">Ore ${esc(p.ora)}</span>`:''}</div>
       <div class="addr">${p.indirizzo?`<a class="alink" href="${esc(navAddr(p.indirizzo))}" target="_blank" rel="noopener" title="Naviga all'indirizzo">${esc(p.indirizzo)}${ic('pin')}</a>`:'Indirizzo non indicato'}</div>
       <div class="meta"><span>Ordine <b>${esc(p.ordine||'—')}</b></span><span>ID risorsa <b>${esc(p.idRisorsa||'—')}</b></span><span>PFS <b>${pfsHTML(p)}</b></span>${pv(id,p,'permuta')?`<span>Permuta <b>${esc(pv(id,p,'permuta'))}</b></span>`:''}${pv(id,p,'splitter')?`<span>Splitter <b>${esc(pv(id,p,'splitter'))}</b></span>`:''}${['ont','modem'].map(k=>{const a=apOf(p,k);if(!a)return '';const n=apNome(a);return `<span>${n&&n.toLowerCase().startsWith(APK[k].toLowerCase())?'':APK[k]+' '}<b>${esc(apTxt(p,k))}</b></span>`}).join('')}${p.telefono?`<span>Tel <b>${esc(p.telefono)}</b></span>`:''}${who}</div>${p.telefono&&st!=='fatta'&&telIntl(p.telefono)?`<div class="rowqa"><a href="tel:+${telIntl(p.telefono)}">${ic('phone')}Chiama</a><a class="wa" href="${esc(waLink(telIntl(p.telefono),msgCliente(p,!S.admin&&p.data===today()?'arrivo':'conferma')))}" target="_blank" rel="noopener">${ic('wa')}WhatsApp</a></div>`:''}</div><div class="chev">›</div></article>`}
 function antiBox(){
@@ -822,7 +826,7 @@ function antiBox(){
   return `<div class="antibox" role="status"><h2><span>ANTICIPO</span>${l.length===1?'1 pratica futura da anticipare':l.length+' pratiche future da anticipare'}</h2>${l.map(([id,p])=>rowHTML(id,p,statoOf(id,p))).join('')}</div>`;
 }
 function renderList(){
-  const L=$('#list');if(!L)return;const items=filtered();const n=k=>items.filter(i=>i.st===k).length;
+  const L=$('#list');if(!L)return;pfsCountAll();const items=filtered();const n=k=>items.filter(i=>i.st===k).length;
   $('#stats').innerHTML=`<div class="kpi"><b>${items.length}</b><span>Pratiche nel periodo</span></div>${S.admin?`<div class="kpi k-ko"><b>${n('libera')}</b><span>Da assegnare</span></div>`:''}<div class="kpi k-wait"><b>${n('assegnata')}</b><span>Da eseguire</span></div><div class="kpi k-ok"><b>${n('fatta')}</b><span>Completate</span></div>${!S.admin?`<div class="kpi"><b>${[...S.un.values()].filter(u=>u.stato==='tecnico'&&u.tecnicoId===S.me).length}</b><span>Materiale in carico</span></div>`:''}`;
   const warn=(S.slow?'<p class="note" style="color:var(--ko)">Connessione lenta: i dati potrebbero non essere aggiornati.</p>':'')+(S.err?'<p class="note" style="color:var(--ko)">Alcuni dati non sono leggibili con il tuo accesso.</p>':'');
   if(!items.length){const none=!S.pr.size&&S.loaded.pr;
@@ -1236,6 +1240,7 @@ function renderModal(){
         <div class="lbl">Foto ID risorsa</div><div class="gal">${thumbs(e.fotoIdRisorsa)||'<span class="note">—</span>'}</div>
         <div class="lbl">Foto</div><div class="gal">${thumbs(e.foto)||'<span class="note">—</span>'}</div>
         <div class="lbl">Caratterizzazione</div><div class="gal">${thumbs(e.caratterizzazione)||'<span class="note">—</span>'}</div></div>`:''}
+      ${samePfsHTML(M.id,p)}
       <div class="acts">${canDo?`<button class="btn yel" data-act="complete">${isAss(p)?'Chiudi intervento':'Completa pratica'}</button>`:''}${S.admin&&!arch?'<button class="btn" data-act="edit">Modifica</button>':''}${S.admin&&e&&!arch?'<button class="btn" data-act="reopen">Riapri</button>':''}${S.admin&&!arch?'<button class="btn dng" data-act="del">Elimina</button>':''}${S.admin&&arch?'<button class="btn dng" data-act="delarch">Elimina dall\'archivio</button>':''}</div>`);
   }else if(M.type==='complete'&&isAss(S.pr.get(M.id))){
     const p=S.pr.get(M.id)||{};S.up={fotoIdRisorsa:[],foto:[],caratterizzazione:[]};
@@ -1740,6 +1745,14 @@ function bindRfid(){const m=$('#main');rfRefresh();
 }
 function rfPratOpts(r,tid){const l=[...S.pr].filter(([id,p])=>!isAss(p)&&p.committente===r.committente&&!S.es.has(id)&&!rfOf(id)&&(S.admin?(!tid||tecsOf(p).includes(tid)):tecsOf(p).includes(S.me))).sort((a,b)=>(a[1].data+a[1].fascia).localeCompare(b[1].data+b[1].fascia));
   return `<option value="">Nessuna per ora (la indico quando chiudo la pratica)</option>`+l.map(([id,p])=>`<option value="${esc(id)}">${esc(dmy(p.data))} ${esc(fascia(p.fascia).a)} · ordine ${esc(p.ordine||'—')}${p.indirizzo?' · '+esc(p.indirizzo):''}</option>`).join('')}
+function samePfsHTML(id,p){const l=samePfs(id,p);if(!l.length)return '';
+  return `<div class="samepfs"><h4>${ic('pin')}${l.length===1?'Un\'altra pratica da fare':'Altre '+l.length+' pratiche da fare'} sul PFS ${esc(p.pfs)}</h4><p class="note" style="margin:-4px 0 8px">Se sei già lì, puoi sistemare anche questi utenti.</p>
+   ${l.map(([i,q])=>{const mine=tecsOf(q).includes(S.me);return `<div class="sprow"><div class="spi"><div><b>${esc(dayName(q.data))} · ${esc(fascia(q.fascia).a)}</b> ${tipoTag(q)}<span class="tag c-${esc(q.committente)}">${esc(q.committente||'')}</span>${q.offline?'<span class="pill offp">Offline</span>':''}</div>
+     <div>${esc(q.indirizzo||'Indirizzo non indicato')}</div><div class="note">Ordine ${esc(q.ordine||'—')} · ${tecsOf(q).length?esc(teamNames(q)):'Da assegnare'}${mine?' · <b>già tua</b>':''}</div></div>
+     <div class="acts" style="margin:0"><button type="button" class="btn sm" data-open="${esc(i)}">Apri</button>${!S.admin&&!mine?`<button type="button" class="btn sm yel" data-pfsjoin="${esc(i)}">La faccio io</button>`:''}</div></div>`}).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pfsjoin]');if(!b)return;e.preventDefault();const id=b.dataset.pfsjoin,q=S.pr.get(id);if(!q)return;
+  S.modal={type:'confirm',title:'Fai anche questa pratica?',text:`${q.indirizzo||'Ordine '+(q.ordine||'')} viene aggiunta alle tue pratiche${tecsOf(q).length?' (resta assegnata anche a '+teamNames(q)+')':''}. L'ufficio lo vede in agenda.`,ok:'La faccio io',done:'Pratica aggiunta alle tue',
+    fn:async()=>{const t=[...new Set([...tecsOf(q),S.me])];await S.db.doc('pratiche/'+id).update({tecnici:t,tecnicoId:t[0],updatedAt:new Date().toISOString()})}};renderModal()},true);
 function prInfoHTML(p){if(!p.pwdApp&&!p.notaPr)return '';
   return `<div class="apnote">${p.notaPr?`<b>Nota dell'ufficio</b><div style="white-space:pre-wrap">${esc(p.notaPr)}</div>`:''}${p.pwdApp?`<div${p.notaPr?' style="margin-top:8px"':''}>Password apparato: <code class="pwdapp">${esc(p.pwdApp)}</code> <button type="button" class="btn sm" data-pwcopy="${esc(p.pwdApp)}">Copia</button></div>`:''}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pwcopy]');if(!b)return;e.preventDefault();const v=b.dataset.pwcopy;try{await navigator.clipboard.writeText(v);toast('Password copiata');play('tap')}catch(x){prompt('Copia la password',v)}});
