@@ -2188,7 +2188,7 @@ async function remoteClaude(api){
   const colOf=p=>p.split('/').slice(0,-1).join('/');
   const snap=c=>{const n=c.split('/').length+1;const out=[];for(const [k,v] of docs)if(k.startsWith(c+'/')&&k.split('/').length===n)out.push({id:k.split('/').pop(),exists:true,data:()=>v,metadata:{fromCache:false,hasPendingWrites:false}});return{docs:out.sort((a,b)=>a.id<b.id?-1:1),metadata:{fromCache:false,hasPendingWrites:false}}};
   const notify=cols=>subs.forEach(([c,f])=>{if(!cols||cols.has(c))try{f(snap(c))}catch(e){}});
-  let saveT=null;const saveCache=()=>{clearTimeout(saveT);saveT=setTimeout(()=>IDB.set(CK,{since,docs:[...docs]}),400)};
+  let saveT=null;const saveCache=()=>{clearTimeout(saveT);saveT=setTimeout(()=>IDB.set(CK,{since,docs:[...docs],scope:2}),400)};
   // coda delle operazioni fatte senza rete
   let outbox=(await IDB.get('outbox:'+me.id))||{ops:[],blobs:[],map:{}};
   const saveOut=()=>{IDB.set('outbox:'+me.id,outbox);netUI()};
@@ -2196,7 +2196,8 @@ async function remoteClaude(api){
     if(!navigator.onLine||S.netErr){b.innerHTML=`<div class="wrap"><div class="netb off">${ic('box')}<b>Senza rete</b><span>Puoi continuare a lavorare: ${n?n+' operazioni in attesa, partono':'le modifiche partono'} da sole quando torna il segnale.</span></div></div>`}
     else if(n){b.innerHTML=`<div class="wrap"><div class="netb">${ic('box')}<b>Invio in corso</b><span>${n} operazioni in attesa…</span></div></div>`}else b.innerHTML=''};
   S.netUI=netUI;
-  async function sync(){if(syncing)return syncing;syncing=(async()=>{try{const r=await call('sync',{since});const cols=new Set();
+  async function sync(){if(syncing)return syncing;syncing=(async()=>{try{const full=!since;const r=await call('sync',{since});const cols=new Set();
+      if(full&&r.docs.length){docs.clear();for(const o of outbox.ops)applyLocal(o)}
       for(const [p,j] of r.docs){cols.add(colOf(p));if(j==null)docs.delete(p);else try{docs.set(p,JSON.parse(j))}catch(e){}}
       // le modifiche ancora in coda restano visibili finché non partono
       for(const o of outbox.ops)applyLocal(o,cols);
@@ -2230,7 +2231,7 @@ async function remoteClaude(api){
     onSnapshot:f=>{const e=[p,f];subs.push(e);if(synced)setTimeout(()=>f(snap(p)),0);return()=>{const i=subs.indexOf(e);if(i>=0)subs.splice(i,1)}}});
   // avvio: prima i dati salvati sul dispositivo, poi il server
   const cached=await IDB.get(CK);
-  if(cached&&cached.docs){for(const [k,v] of cached.docs)docs.set(k,v);since=cached.since||0;synced=true}
+  if(cached&&cached.docs){for(const [k,v] of cached.docs)docs.set(k,v);since=cached.scope===2?(cached.since||0):0;synced=true}
   for(const o of outbox.ops)applyLocal(o);if(outbox.ops.length&&offlineStart)synced=true;
   if(offlineStart){S.netErr=true}else{const pr=sync();if(!synced)await pr}
   setInterval(()=>{if(document.visibilityState!=='hidden'){sync();drain()}},12000);

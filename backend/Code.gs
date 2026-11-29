@@ -10,7 +10,7 @@
  *     Esegui come: Me · Chi ha accesso: Chiunque → Esegui il deployment.
  *  5. Copia l'URL che finisce con /exec e incollalo in GoFiber.
  */
-const VERSION = 5;
+const VERSION = 6;
 const BACKUP_KEEP = 12;     // backup mensili conservati su Drive
 const ARCHIVE_DAYS = 365;   // pratiche chiuse da più di un anno vanno nello Storico
 const TOMBSTONE_DAYS = 45; // righe eliminate tenute per avvisare i dispositivi, poi tolte
@@ -156,6 +156,19 @@ function canRead_(path, id, role) {
   const p = String(path).split('/');
   return (p[0] === 'tecnici' || p[0] === 'ruoli') && p[1] === id;
 }
+/* il tecnico vede e modifica solo le pratiche assegnate a lui (e le loro chiusure) */
+const isTec_ = role => role.attivo && role.ruolo !== 'admin' && role.ruolo !== 'ufficio';
+function assigned_(json, id) {
+  try { const p = JSON.parse(json || '{}'); return (Array.isArray(p.tecnici) && p.tecnici.indexOf(id) >= 0) || p.tecnicoId === id; } catch (e) { return false; }
+}
+function myPratiche_(all, id) {
+  const mine = {}; all.forEach(r => { const p = String(r[0]); if (p.indexOf('pratiche/') === 0 && !r[3] && assigned_(r[1], id)) mine[p.slice(9)] = true; }); return mine;
+}
+function tecSees_(path, mine) {
+  const p = String(path).split('/');
+  if (p[0] === 'pratiche' || p[0] === 'esiti') return !!mine[p[1]];
+  return true;
+}
 function isObj_(v) { return v && typeof v === 'object' && !Array.isArray(v); }
 function merge_(a, b) {
   const o = Object.assign({}, a);
@@ -231,10 +244,16 @@ const API = {
     if (n > 1) {
       const times = s.getRange(2, 3, n - 1, 1).getValues();
       const idx = []; times.forEach((t, i) => { if (Number(t[0]) > since) idx.push(i); });
-      let rows;
-      if (idx.length > 150 || !since) { const all = s.getRange(2, 1, n - 1, 4).getValues(); rows = idx.map(i => all[i]); }
+      let rows, mine = null;
+      const tec = isTec_(role);
+      if (idx.length > 150 || !since || tec) { const all = s.getRange(2, 1, n - 1, 4).getValues(); rows = idx.map(i => all[i]); if (tec) mine = myPratiche_(all, id); }
       else rows = idx.map(i => s.getRange(i + 2, 1, 1, 4).getValues()[0]);
-      for (const r of rows) { if (!canRead_(r[0], id, role)) continue; if (!since && r[3]) continue; docs.push([r[0], r[3] ? null : r[1]]); }
+      for (const r of rows) {
+        if (!canRead_(r[0], id, role)) continue;
+        // pratica di un altro (o non più sua): al telefono arriva come cancellata
+        if (mine && !tecSees_(r[0], mine)) { if (since) docs.push([r[0], null]); continue; }
+        if (!since && r[3]) continue; docs.push([r[0], r[3] ? null : r[1]]);
+      }
     }
     // margine di 8 secondi: una scrittura in corso durante la lettura viene ripresa al giro dopo
     return { now: now - 8000, docs: docs, owner: id === owner_(), ruolo: role.ruolo, attivo: role.attivo };
@@ -251,6 +270,13 @@ const API = {
       for (const op of ops) {
         const path = String(op.path || '');
         if (!canWrite_(path, id, role)) { errors.push(path); continue; }
+        if (isTec_(role)) {
+          const pp = path.split('/');
+          if (pp[0] === 'pratiche' || pp[0] === 'esiti') {
+            const pi = idx['pratiche/' + pp[1]];
+            if (pi == null || rows[pi][3] || !assigned_(rows[pi][1], id)) { errors.push(path); continue; }
+          }
+        }
         let i = idx[path], cur = i != null && !rows[i][3] ? JSON.parse(rows[i][1] || '{}') : null;
         let json = '', del = '';
         if (op.op === 'delete') { del = '1'; }
