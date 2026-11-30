@@ -85,6 +85,7 @@ textarea.in{min-height:96px;resize:vertical}
 .when span{font-size:16px;color:var(--mute)}
 .row.st-libera .when{background:color-mix(in srgb,var(--ko) 13%,transparent)}
 .row.st-fatta .when{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.row.ex-pos .when{background:#16a34a;color:#fff}.row.ex-neg .when{background:#dc2626;color:#fff}.row.ex-rim .when{background:#facc15;color:#422006}.row[class*=ex-] .when span{color:inherit;opacity:.9}.when .exl{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;margin-top:6px;font-family:var(--bf,inherit)}
 .chev{color:var(--mute);font-size:24px}
 .top2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
 .tag{font-size:12.5px;font-weight:700;color:#fff;padding:2px 9px;border-radius:6px}
@@ -459,6 +460,8 @@ const isAss=p=>normT(p?.tipo)==='Assurance';
 const ESA={positiva:['ok','Positiva'],negativa:['ko','Negativa']};
 const stLab=(id,st)=>{const e=S.es.get(id);return st==='fatta'&&ESA[e?.esitoAss]?ESA[e.esitoAss]:[st,ST[st]]};
 const dmy=s=>s?parse(s).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}):'';
+const exCls=(id,p)=>{const e=S.es.get(id);if(e)return e.esitoAss==='negativa'?'neg':'pos';return lastRim(p)||p.rimodulata?'rim':''};
+const EXT={pos:'Espletata positiva',neg:'Bocciata (esito negativo)',rim:'Rimodulata'};
 const lastRim=p=>Array.isArray(p?.rimod)&&p.rimod.length?p.rimod[p.rimod.length-1]:null;
 const isAnti=(id,p)=>!!p.anticipo&&!S.es.has(id);
 const tecName=id=>id?(S.tec.get(id)?.nome||'Tecnico rimosso'):'Non assegnata';
@@ -878,7 +881,7 @@ function filtered(){
 }
 function rowHTML(id,p,st){const fa=fascia(p.fascia),team=tecsOf(p);
   const who=S.admin?`<span>${team.length>1?'Tecnici':'Tecnico'} <b>${esc(teamNames(p))}</b></span>`:(team.length>1?`<span>In coppia con <b>${esc(team.filter(x=>x!==S.me).map(tecName).join(' + '))}</b></span>`:'');
-  return `<article class="row st-${st}" tabindex="0" data-open="${esc(id)}">${isAnti(id,p)?`<div class="antib"><b>ANTICIPO</b><span>prevista ${esc(dayName(p.data))} · puoi farla prima</span></div>`:''}<div class="when"><b>${fa.a}</b><span>${fa.b}</span></div>
+  const ex=exCls(id,p);return `<article class="row st-${st}${ex?' ex-'+ex:''}" tabindex="0" data-open="${esc(id)}">${isAnti(id,p)?`<div class="antib"><b>ANTICIPO</b><span>prevista ${esc(dayName(p.data))} · puoi farla prima</span></div>`:''}<div class="when"${ex?` title="${EXT[ex]}"`:''}>${p.ora&&!S.es.has(id)?`<b>${esc(p.ora)}</b><span>${fa.a}–${fa.b}</span>`:`<b>${fa.a}</b><span>${fa.b}</span>`}${ex?`<i class="exl">${ex==='pos'?'OK':ex==='neg'?'KO':'RIMOD.'}</i>`:''}</div>
       <div><div class="top2">${tipoTag(p)}<span class="tag c-${esc(p.committente)}">${esc(p.committente)}</span>${reteTag(p)}${(([c,l])=>`<span class="pill ${c}">${l}</span>`)(stLab(id,st))}${p.offline?'<span class="pill offp">Offline</span>':''}${(()=>{if(!p.pfs)return '';const n=(PFSN.get(pk(p.pfs))||0)-(S.es.has(id)?0:1);return n>0?`<span class="pill pfsp" title="${S.admin?'Altre pratiche da fare sullo stesso PFS':'Altre tue pratiche sullo stesso PFS'}">${ic('pin')}Stesso PFS +${n}</span>`:''})()}${lastRim(p)&&st!=='fatta'?`<span class="pill wait">Rimodulata${p.rimod.length>1?' ×'+p.rimod.length:''} · era ${esc(dmy(lastRim(p).daData))} ${esc(fascia(lastRim(p).daFascia).a)}</span>`:''}${p.ora&&st!=='fatta'?`<span class="pill neu">Ore ${esc(p.ora)}</span>`:''}</div>
       <div class="addr">${p.indirizzo?`<a class="alink" href="${esc(navAddr(p.indirizzo))}" target="_blank" rel="noopener" title="Naviga all'indirizzo">${esc(p.indirizzo)}${ic('pin')}</a>`:'Indirizzo non indicato'}</div>
       <div class="meta"><span>Ordine <b>${esc(p.ordine||'—')}</b></span><span>ID risorsa <b>${esc(p.idRisorsa||'—')}</b></span><span>PFS <b>${pfsHTML(p)}</b></span>${pv(id,p,'permuta')?`<span>Permuta <b>${esc(pv(id,p,'permuta'))}</b></span>`:''}${pv(id,p,'splitter')?`<span>Splitter <b>${esc(pv(id,p,'splitter'))}</b></span>`:''}${['ont','modem'].map(k=>{const a=apOf(p,k);if(!a)return '';const n=apNome(a);return `<span>${n&&n.toLowerCase().startsWith(APK[k].toLowerCase())?'':APK[k]+' '}<b>${esc(apTxt(p,k))}</b></span>`}).join('')}${p.telefono?`<span>Tel <b>${esc(p.telefono)}</b></span>`:''}${who}</div>${carRowHTML(id,p,st)}${p.telefono&&st!=='fatta'&&telIntl(p.telefono)?`<div class="rowqa"><a href="tel:+${telIntl(p.telefono)}">${ic('phone')}Chiama</a><a class="wa" href="${esc(waLink(telIntl(p.telefono),msgCliente(p,!S.admin&&p.data===today()?'arrivo':'conferma')))}" target="_blank" rel="noopener">${ic('wa')}WhatsApp</a></div>`:''}</div><div class="chev">›</div></article>`}
