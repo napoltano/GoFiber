@@ -10,7 +10,7 @@
  *     Esegui come: Me · Chi ha accesso: Chiunque → Esegui il deployment.
  *  5. Copia l'URL che finisce con /exec e incollalo in GoFiber.
  */
-const VERSION = 6;
+const VERSION = 7;
 const BACKUP_KEEP = 12;     // backup mensili conservati su Drive
 const ARCHIVE_DAYS = 365;   // pratiche chiuse da più di un anno vanno nello Storico
 const TOMBSTONE_DAYS = 45; // righe eliminate tenute per avvisare i dispositivi, poi tolte
@@ -44,13 +44,33 @@ function sh_(name, header) {
 }
 const dati_ = () => sh_('Dati', ['PERCORSO', 'JSON', 'AGGIORNATO', 'ELIMINATO']);
 const utenti_ = () => sh_('Utenti', ['ID', 'EMAIL', 'SALT', 'HASH', 'CREATO', 'ULTIMO_ACCESSO']);
+const inviti_ = () => sh_('Inviti', ['TOKEN', 'EMAIL', 'NOME', 'TELEFONO', 'RUOLO', 'CREATO', 'SCADE', 'USATO', 'DA']);
+const INVITE_DAYS = 7;
+function findInvite_(token) {
+  const s = inviti_(), n = s.getLastRow(); if (n < 2 || !token) return null;
+  const v = s.getRange(2, 1, n - 1, 9).getValues();
+  for (let i = 0; i < v.length; i++) if (v[i][0] === token) return { row: i + 2, token: v[i][0], email: v[i][1], nome: v[i][2], telefono: v[i][3], ruolo: v[i][4], creato: v[i][5], scade: v[i][6], usato: v[i][7], da: v[i][8] };
+  return null;
+}
+const inviteOk_ = inv => inv && !inv.usato && Date.parse(inv.scade) > Date.now();
+/* scrive documenti nel foglio Dati dal server (usato dagli inviti) */
+function putDocs_(docs) {
+  const s = dati_(), n = s.getLastRow(), now = Date.now();
+  const col = n > 1 ? s.getRange(2, 1, n - 1, 1).getValues().map(x => x[0]) : [];
+  Object.keys(docs).forEach(path => {
+    const row = [path, JSON.stringify(docs[path]), String(now), ''];
+    const i = col.lastIndexOf(path);
+    if (i >= 0) s.getRange(i + 2, 1, 1, 4).setValues([row]); else { s.appendRow(row); col.push(path); }
+  });
+  props_().setProperty('LAST_WRITE', String(now)); cache_().put('lw', String(now), 21600);
+}
 const sessioni_ = () => sh_('Sessioni', ['TOKEN', 'ID', 'SCADE']);
 const storico_ = () => sh_('Storico', ['PERCORSO', 'JSON', 'ARCHIVIATO']);
 const cache_ = () => CacheService.getScriptCache();
 const props_ = () => PropertiesService.getScriptProperties();
 
 function setup() {
-  dati_(); utenti_(); sessioni_(); storico_();
+  dati_(); utenti_(); sessioni_(); storico_(); inviti_();
   folder_(); photos_(); backups_();
   return 'GoFiber pronto';
 }
@@ -180,7 +200,9 @@ const API = {
   ping: () => ({ ok: true, version: VERSION }),
 
   register(b) {
-    const email = norm_(b.email), pw = String(b.password || '');
+    const inv = b.invito ? findInvite_(String(b.invito)) : null;
+    if (b.invito && !inviteOk_(inv)) throw new Error('Questo invito è scaduto o è già stato usato: chiedine uno nuovo al responsabile.');
+    const email = inv ? norm_(inv.email) : norm_(b.email), pw = String(b.password || '');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email non valida');
     if (pw.length < 6) throw new Error('La password deve avere almeno 6 caratteri');
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -189,6 +211,13 @@ const API = {
       const id = 'u' + Utilities.getUuid().replace(/-/g, '').slice(0, 12), salt = Utilities.getUuid();
       utenti_().appendRow([id, email, salt, hash_(salt, pw), new Date().toISOString(), '']);
       if (!owner_()) props_().setProperty('OWNER', id);
+      if (inv) {
+        const at = new Date().toISOString();
+        inviti_().getRange(inv.row, 8).setValue(at + ' · ' + id);
+        putDocs_({ ['ruoli/' + id]: { ruolo: inv.ruolo || 'tecnico', stato: 'attivo', invitatoDa: inv.da || '', at: at },
+                   ['tecnici/' + id]: { nome: inv.nome || '', telefono: inv.telefono || '', createdAt: at } });
+        cache_().remove('r:' + id);
+      }
       return { token: newSession_(id), id: id };
     } finally { lock.releaseLock(); }
   },
@@ -205,6 +234,42 @@ const API = {
     const s = sessioni_(), n = s.getLastRow();
     if (n > 1) { const v = s.getRange(2, 1, n - 1, 1).getValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === tok) s.deleteRow(i + 2); }
     return { ok: true };
+  },
+
+  invite(b) {
+    const id = auth_(b), r = role_(id);
+    if (!(r.attivo && r.ruolo === 'admin')) throw new Error('Solo l\'amministratore può invitare');
+    const email = norm_(b.email), nome = String(b.nome || '').trim().slice(0, 80), tel = String(b.telefono || '').trim().slice(0, 30);
+    const ruolo = ['tecnico', 'ufficio', 'admin'].indexOf(b.ruolo) >= 0 ? b.ruolo : 'tecnico';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email non valida');
+    if (!nome) throw new Error('Scrivi il nome');
+    if (findUser_(email)) throw new Error('Esiste già un account con questa email');
+    const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    const now = new Date(), exp = new Date(now.getTime() + INVITE_DAYS * 864e5);
+    inviti_().appendRow([token, email, nome, tel, ruolo, now.toISOString(), exp.toISOString(), '', id]);
+    return { token: token, scade: exp.toISOString() };
+  },
+
+  invites(b) {
+    const id = auth_(b), r = role_(id);
+    if (!(r.attivo && r.ruolo === 'admin')) return { items: [] };
+    const s = inviti_(), n = s.getLastRow(); if (n < 2) return { items: [] };
+    const items = s.getRange(2, 1, n - 1, 9).getValues().filter(v => v[0] && !v[7] && Date.parse(v[6]) > Date.now())
+      .map(v => ({ token: v[0], email: v[1], nome: v[2], ruolo: v[4], creato: v[5], scade: v[6] }));
+    return { items: items.reverse() };
+  },
+
+  inviteRevoke(b) {
+    const id = auth_(b), r = role_(id);
+    if (!(r.attivo && r.ruolo === 'admin')) throw new Error('Non autorizzato');
+    const inv = findInvite_(String(b.invito || '')); if (!inv) throw new Error('Invito non trovato');
+    inviti_().getRange(inv.row, 8).setValue('revocato ' + new Date().toISOString()); return { ok: true };
+  },
+
+  inviteInfo(b) {
+    const inv = findInvite_(String(b.token || ''));
+    if (!inviteOk_(inv)) throw new Error('Questo invito è scaduto o è già stato usato: chiedine uno nuovo al responsabile.');
+    return { email: inv.email, nome: inv.nome, ruolo: inv.ruolo };
   },
 
   me(b) {

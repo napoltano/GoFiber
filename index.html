@@ -93,6 +93,7 @@ textarea.in{min-height:96px;resize:vertical}
 .seg.tipo input:checked+span.k-Assurance{background:#d13a2f;border-color:#d13a2f;color:#fff}
 .pill.pfsp{background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--pri);display:inline-flex;align-items:center;gap:4px}.pill.pfsp .i{width:14px;height:14px}
 .samepfs{border:1px solid var(--pri);border-radius:14px;padding:12px 14px;margin-top:14px}.samepfs h4{margin:0 0 6px;display:flex;align-items:center;gap:6px;font-size:16px}.samepfs h4 .i{width:18px;height:18px;color:var(--pri)}.sprow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}.spi{flex:1 1 220px;min-width:0;font-size:14px}.spi .tag,.spi .pill{margin-left:4px}
+.invbox{border:1px solid var(--pri);border-radius:12px;padding:12px;margin-top:12px}.invurl{word-break:break-all;font-size:13px;margin:6px 0;padding:8px;border-radius:8px;background:var(--soft)}.invrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}.btn.wa{background:#25d366;border-color:#25d366;color:#fff}
 .carline{margin-top:6px}.carbtn{font-size:13px;padding:5px 10px}.carbtn .i{width:15px;height:15px}.pill.carp{border:0;cursor:pointer;display:inline-flex;white-space:normal;line-height:1.3;align-items:center;gap:5px;background:color-mix(in srgb,var(--pri) 15%,transparent);color:var(--pri);font:inherit;font-size:13px;font-weight:600;padding:4px 10px;max-width:100%;text-align:left}.pill.carp .i{width:15px;height:15px;flex:none}
 .caropt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:6px;cursor:pointer}.caropt.on{border:2px solid var(--pri);padding:9px 11px}.caropt .i{width:18px;height:18px;flex:none;color:var(--pri)}.caropt .ct{flex:1;min-width:0;display:flex;flex-direction:column}.caropt .ct span{font-size:13px;color:var(--mute);font-family:ui-monospace,Menlo,monospace}
 .carwarn{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:14px}.carwarn .i{width:18px;height:18px;flex:none}
@@ -547,7 +548,7 @@ function render(){
   else if(v==='report'){m.innerHTML=reportHTML(false);bindReport();renderReport()}
   else if(v==='impostazioni'){m.innerHTML=impHTML();bindImp()}
   else if(v==='resa'){m.innerHTML=reportHTML(true);bindReport();renderReport()}
-  else if(v==='tecnici')m.innerHTML=utentiHTML();
+  else if(v==='tecnici'){m.innerHTML=utentiHTML();invLoad()}
   else if(v==='profilo'){m.innerHTML=profileHTML(false)+`<div class="msg" style="margin-top:16px">${gemCardHTML()}</div>`;bindProfile()}
   else if(v==='materiale'){m.innerHTML=materialeHTML();bindMateriale()}
   else if(v==='archivio'){m.innerHTML=archHTML();bindArch();renderArch()}
@@ -2137,13 +2138,30 @@ function bindAccess(){
     try{const old=S.tec.get(S.me)||{};await S.db.doc('tecnici/'+S.me).set({...old,nome:g('nome'),telefono:g('telefono'),ruoloRichiesto:g('ruolo')||'tecnico',richiesta:true,email:S.email||old.email||'',createdAt:old.createdAt||new Date().toISOString()});S.forceReg=false;toast('Registrazione inviata')}
     catch(x){b.disabled=false;er.textContent=x?.code==='invalid_argument'?'Non hai i permessi per registrarti: chiedi al responsabile di condividerti l\'app come Collaboratore o Editor.':errText(x)}};
 }
+const invUrl=t=>location.origin+location.pathname+'?invito='+encodeURIComponent(t);
+function invCardHTML(){if(!S.remote||!S.boss)return '';
+  return `<div class="card pf" id="invcard" style="margin-bottom:16px"><h3>${ic('plus')}Invita un collega</h3><p class="note" style="margin-top:-4px">Crei un link già con la sua email: lui apre il link, sceglie solo la password ed entra subito, senza approvazione. Il link vale ${7} giorni e si usa una volta sola.</p>
+   <form id="invf" novalidate><div class="grid2"><label class="f">Nome e cognome<input class="in" name="nome" autocomplete="off" placeholder="Es. Luca Bianchi"></label><label class="f">Email<input class="in" name="email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="nome@esempio.it"></label></div>
+   <div class="grid2"><label class="f">Telefono (facoltativo)<input class="in" name="telefono" type="tel" autocomplete="off"></label><label class="f">Ruolo<select class="in" name="ruolo">${Object.entries(RUOLI).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label></div>
+   <div class="err" id="inverr"></div><div class="acts"><button class="btn yel" type="submit">${ic('plus')}Crea link d'invito</button></div></form>
+   <div id="invout"></div><div id="invlist"></div></div>`}
+function invShow(tok,nome,email,scade){const u=invUrl(tok);const txt=`Ciao ${nome.split(' ')[0]}, ti ho invitato in GoFiber${S.cfg?.azienda?' di '+S.cfg.azienda:''}. Apri il link e scegli la tua password (l'email ${email} è già inserita): ${u}`;
+  $('#invout').innerHTML=`<div class="invbox"><b>Link per ${esc(nome)}</b><div class="mono invurl">${esc(u)}</div><div class="note">Scade il ${esc(dt(scade))}</div>
+   <div class="acts" style="margin-top:8px"><button type="button" class="btn" data-invcopy="${esc(u)}">Copia link</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${ic('wa')}WhatsApp</a><a class="btn" href="mailto:${esc(email)}?subject=${encodeURIComponent('Invito a GoFiber')}&body=${encodeURIComponent(txt)}">Email</a></div></div>`}
+async function invLoad(){const L=$('#invlist');if(!L||!S.remote)return;try{const r=await apiCall(S.api,'invites',{token:LS.get('gofiber-token')});
+  L.innerHTML=r.items.length?`<div class="lbl" style="margin-top:14px">Inviti in attesa</div>${r.items.map(i=>`<div class="invrow"><div><b>${esc(i.nome)}</b> · ${esc(RUOLI[i.ruolo]||i.ruolo)}<div class="note">${esc(i.email)} · scade il ${esc(dt(i.scade))}</div></div><div class="acts" style="margin:0"><button type="button" class="btn sm" data-invcopy="${esc(invUrl(i.token))}">Copia link</button><button type="button" class="btn sm dng" data-invrev="${esc(i.token)}">Annulla</button></div></div>`).join('')}`:''}catch(x){}}
+document.addEventListener('submit',async e=>{if(e.target.id!=='invf')return;e.preventDefault();const fd=new FormData(e.target),g=k=>String(fd.get(k)||'').trim(),er=$('#inverr'),b=e.target.querySelector('button[type=submit]');er.textContent='';
+  if(!g('nome')){er.textContent='Scrivi il nome.';return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g('email'))){er.textContent='Scrivi un\'email valida.';return}
+  b.disabled=true;try{const r=await apiCall(S.api,'invite',{token:LS.get('gofiber-token'),nome:g('nome'),email:g('email'),telefono:g('telefono'),ruolo:g('ruolo')});play('ok');invShow(r.token,g('nome'),g('email').toLowerCase(),r.scade);e.target.reset();invLoad()}catch(x){er.textContent=x.message}b.disabled=false});
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-invcopy]');if(c){try{await navigator.clipboard.writeText(c.dataset.invcopy);toast('Link copiato');play('tap')}catch(x){prompt('Copia il link',c.dataset.invcopy)}return}
+  const r=e.target.closest('[data-invrev]');if(r){S.modal={type:'confirm',danger:true,title:'Annullare l\'invito?',text:'Il link smette di funzionare.',ok:'Annulla invito',done:'Invito annullato',fn:async()=>{await apiCall(S.api,'inviteRevoke',{token:LS.get('gofiber-token'),invito:r.dataset.invrev});invLoad()}};renderModal()}});
 function utentiHTML(){
   const t=today(),all=[...S.tec].map(([id,x])=>({id,x,r:roleInfo(id)||{ruolo:'tecnico',stato:'attesa'}}));
   const pend=all.filter(u=>u.r.stato==='attesa'),act=all.filter(u=>u.r.stato==='attivo'),off=all.filter(u=>u.r.stato!=='attesa'&&u.r.stato!=='attivo');
   const can=S.canApprove;
   const stats=id=>{let oggi=0,aperte=0,fatte=0;for(const [pid,p] of S.pr)if(tecsOf(p).includes(id)){const st=statoOf(pid,p);if(st==='fatta')fatte++;else{aperte++;if(p.data===t)oggi++}}const mat=[...S.un.values()].filter(u=>u.stato==='tecnico'&&u.tecnicoId===id).length;return `<span class="meta"><span>Oggi <b>${oggi}</b></span><span>Aperte <b>${aperte}</b></span><span>Completate <b>${fatte}</b></span><span>Materiale <b>${mat}</b></span></span>`};
   const sel=(u)=>`<select class="in" style="width:auto;min-height:36px" data-urole="${esc(u.id)}" ${can?'':'disabled'}>${Object.entries(RUOLI).map(([k,l])=>`<option value="${k}" ${u.r.ruolo===k?'selected':''}>${l}</option>`).join('')}</select>`;
-  return `<div class="ph"><div><h1>Utenti</h1><div class="sub" style="text-transform:none">${act.length} attivi · ${pend.length} da confermare</div></div></div>
+  return `<div class="ph"><div><h1>Utenti</h1><div class="sub" style="text-transform:none">${act.length} attivi · ${pend.length} da confermare</div></div></div>${invCardHTML()}
   ${!can?'<div class="dupw">Per confermare le registrazioni e cambiare i ruoli devi essere il proprietario dell\'app o averla condivisa come Editor.</div>':''}
   <h2 class="cond" style="font-size:24px;margin:8px 0 10px">Da confermare</h2>
   <div class="tlist" style="margin-bottom:22px">${pend.length?pend.map(u=>`<div class="trow" style="border-color:var(--wait)"><div class="nm">${esc(u.x.nome||'—')}<div class="note" style="font-weight:400">${esc(u.x.telefono||'')} · chiede: ${esc(RUOLI[u.x.ruoloRichiesto]||'Tecnico')} · ${esc(dt(u.x.createdAt))}</div></div>${sel(u)}<button class="btn sm yel" data-uok="${esc(u.id)}" ${can?'':'disabled'}>Conferma</button><button class="btn sm dng" data-uno="${esc(u.id)}" ${can?'':'disabled'}>Rifiuta</button></div>`).join(''):'<div class="empty">Nessuna registrazione in attesa.</div>'}</div>
@@ -2221,6 +2239,23 @@ function waitServer(){return new Promise(res=>{
     if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){er.textContent='L\'indirizzo deve iniziare con https://script.google.com/';return}
     er.textContent='Verifica…';try{const r=await fetch(u);const j=await r.json();if(j.app!=='GoFiber')throw 0}catch(x){er.textContent='Non risponde come server GoFiber: controlla l\'indirizzo e che il deployment sia aperto a «Chiunque».';return}
     LS.set('gofiber-api',u);res(u)}})}
+function waitInvite(api,tok){return new Promise(async res=>{
+  setAuth(true);$('#tabs').innerHTML='';$('#who').textContent='Invito';
+  $('#main').innerHTML=`<div class="authcard">${authHead('Invito')}<p class="note" style="text-align:center">Controllo l'invito…</p></div>`;
+  let info;try{info=await apiCall(api,'inviteInfo',{token:tok})}catch(x){history.replaceState(null,'',location.pathname);res({fail:x.message});return}
+  $('#main').innerHTML=`<form class="authcard" id="invlf" novalidate>${authHead('Sei stato invitato')}
+   <h3 style="text-align:center">Ciao ${esc((info.nome||'').split(' ')[0]||'')}</h3><p class="note" style="text-align:center;margin-top:-4px">Entri come <b>${esc(RUOLI[info.ruolo]||'Tecnico')}</b>. Scegli la tua password e sei dentro.</p>
+   <label class="f">Email<input class="in" name="email" type="email" value="${esc(info.email)}" readonly autocomplete="username" style="opacity:.8"></label>
+   <label class="f">Scegli una password<input class="in" name="password" type="password" autocomplete="new-password" placeholder="Almeno 6 caratteri"></label>
+   <label class="f">Ripeti la password<input class="in" name="password2" type="password" autocomplete="new-password"></label>
+   <div class="err" id="invlerr"></div><button class="btn yel" type="submit" id="invgo">Entra in GoFiber</button>
+   <p class="authfoot"><button type="button" class="lnk" id="invhave" style="font-size:13px">Ho già un account: accedi</button></p></form>`;
+  $('#invhave').onclick=()=>{history.replaceState(null,'',location.pathname);res({fail:''})};
+  $('#invlf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),pw=String(fd.get('password')||''),er=$('#invlerr');er.textContent='';
+    if(pw.length<6){er.textContent='La password deve avere almeno 6 caratteri.';return}if(pw!==String(fd.get('password2')||'')){er.textContent='Le due password non coincidono.';return}
+    const b=$('#invgo');b.disabled=true;b.textContent='Attendi…';
+    try{const r=await apiCall(api,'register',{invito:tok,email:info.email,password:pw});LS.set('gofiber-token',r.token);history.replaceState(null,'',location.pathname);play('ok');res({token:r.token})}
+    catch(x){er.textContent=x.message==='Failed to fetch'?'Impossibile raggiungere il server: controlla la connessione.':x.message;b.disabled=false;b.textContent='Entra in GoFiber'}}})}
 function waitLogin(api,msg){return new Promise(res=>{
   setAuth(true);$('#tabs').innerHTML='';$('#who').textContent='Accesso';
   $('#main').innerHTML=loginHTML(api,msg);let mode='login';const f=$('#loginf');
@@ -2242,6 +2277,7 @@ const isNetErr=x=>!navigator.onLine||x instanceof TypeError||/fetch|network|rete
 const PENDING_URL={};
 async function remoteClaude(api){
   S.remote=true;S.api=api;let token=LS.get('gofiber-token'),me=null,msg='',offlineStart=false;
+  {const invT=new URLSearchParams(location.search).get('invito');if(invT){const r=await waitInvite(api,invT);if(r.token)token=r.token;else if(r.fail)msg=r.fail}}
   for(;;){
     if(!token)token=await waitLogin(api,msg);
     try{me=await apiCall(api,'me',{token});IDB.set('me',{token,me});break}
@@ -2354,7 +2390,7 @@ function sub(path,key,map){
   },e=>{clearTimeout(t);S.loaded[key]=true;S.err=e?.code||'err';live()});
 }
 (async()=>{
-  let api=new URLSearchParams(location.search).get('api');if(api){LS.set('gofiber-api',api);history.replaceState(null,'',location.pathname+location.hash)}
+  let api=new URLSearchParams(location.search).get('api');if(api){LS.set('gofiber-api',api);const sp=new URLSearchParams(location.search);sp.delete('api');history.replaceState(null,'',location.pathname+(sp.toString()?'?'+sp:'')+location.hash)}
   api=(window.GOFIBER_API||'').trim()||LS.get('gofiber-api')||'';
   const inClaude=!!(window.claude&&typeof window.claude.use==='function');S.inClaude=inClaude;
   const wantLocal=new URLSearchParams(location.search).has('locale');
