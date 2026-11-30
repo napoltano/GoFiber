@@ -466,7 +466,10 @@ const dmy=s=>s?parse(s).toLocaleDateString('it-IT',{weekday:'short',day:'numeric
 const essCan=(id,p)=>!!(S.es.get(id)||lastRim(p));
 function essText(id,p){const e=S.es.get(id),r=lastRim(p);const nota=String((e?e.nota:r?.nota)||'').trim();
   const esito=e?(e.esitoAss==='negativa'?'Negativa':'Espletato OK'):`Rimodulata al ${dmy(r.aData)} ${r.ora||fascia(r.aFascia).a+'-'+fascia(r.aFascia).b}`;
-  return `Ticket ${p.ordine||'—'}\nIDR ${p.idRisorsa||'—'}\nNote: ${nota||'—'}\n${esito}`}
+  const L=[p.committente||'—',`Ticket ${p.ordine||'—'}`,`IDR ${p.idRisorsa||'—'}`];
+  if(!isAss(p)){const mats=(e?.materiali||[]).map(x=>{const u=S.un.get(sk(x));return u?`${x} (${prodName(u.prodottoId)})`:x});
+    L.push(`Permuta ${pv(id,p,'permuta')||'—'}`,`Splitter ${pv(id,p,'splitter')||'—'}`,`Seriali: ${mats.length?mats.join(', '):'—'}`)}
+  L.push(`Note: ${nota||'—'}`,esito);return L.join('\n')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ess]');if(!b)return;const id=b.dataset.ess,p=S.pr.get(id)||S.es.get(id)?.snap;if(!p)return;const t=essText(id,p);
   try{await navigator.clipboard.writeText(t);toast('Dati essenziali copiati');play('tap')}catch(x){prompt('Copia i dati',t)}});
 const exCls=(id,p)=>{const e=S.es.get(id);if(e)return e.esitoAss==='negativa'?'neg':'pos';return lastRim(p)||p.rimodulata?'rim':''};
