@@ -95,6 +95,7 @@ textarea.in{min-height:96px;resize:vertical}
 .samepfs{border:1px solid var(--pri);border-radius:14px;padding:12px 14px;margin-top:14px}.samepfs h4{margin:0 0 6px;display:flex;align-items:center;gap:6px;font-size:16px}.samepfs h4 .i{width:18px;height:18px;color:var(--pri)}.sprow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}.spi{flex:1 1 220px;min-width:0;font-size:14px}.spi .tag,.spi .pill{margin-left:4px}
 .invbox{border:1px solid var(--pri);border-radius:12px;padding:12px;margin-top:12px}.invurl{word-break:break-all;font-size:13px;margin:6px 0;padding:8px;border-radius:8px;background:var(--soft)}.invrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}.btn.wa{background:#25d366;border-color:#25d366;color:#fff}
 .essbox{border:1px dashed var(--pri);border-radius:12px;padding:10px 12px;margin-top:14px}.esspre{margin:6px 0 10px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.5}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.mchip2{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}.mchip2 .i{width:18px;height:18px;color:var(--pri)}.mchip2 b{min-width:24px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--pri) 15%,transparent);color:var(--pri);font-size:13px;text-align:center}.mchip2.on{border:2px solid var(--pri);padding:9px 11px;background:color-mix(in srgb,var(--pri) 8%,var(--card))}
 .carline{margin-top:6px}.carbtn{font-size:13px;padding:5px 10px}.carbtn .i{width:15px;height:15px}.pill.carp{border:0;cursor:pointer;display:inline-flex;white-space:normal;line-height:1.3;align-items:center;gap:5px;background:color-mix(in srgb,var(--pri) 15%,transparent);color:var(--pri);font:inherit;font-size:13px;font-weight:600;padding:4px 10px;max-width:100%;text-align:left}.pill.carp .i{width:15px;height:15px;flex:none}
 .caropt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:6px;cursor:pointer}.caropt.on{border:2px solid var(--pri);padding:9px 11px}.caropt .i{width:18px;height:18px;flex:none;color:var(--pri)}.caropt .ct{flex:1;min-width:0;display:flex;flex-direction:column}.caropt .ct span{font-size:13px;color:var(--mute);font-family:ui-monospace,Menlo,monospace}
 .carwarn{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:14px}.carwarn .i{width:18px;height:18px;flex:none}
@@ -402,7 +403,7 @@ const S={db:null,user:null,assets:null,admin:false,me:null,state:'load',
   pr:new Map(),es:new Map(),tec:new Map(),pd:new Map(),un:new Map(),rf:new Map(),rfv:{comm:'',f:'liberi',q:''},cr:new Map(),crv:{az:'',q:'',show:new Set()},
   loaded:{pr:false,es:false,tec:false,pd:false,un:false,pfsx:false,ro:false,cfg:false,rf:false,cr:false},pfs:new Map(),pfsDocs:new Map(),roles:new Map(),cfgMap:new Map(),cfg:{},role:null,gate:undefined,boss:false,isOwner:false,canApprove:false,forceReg:false,pfsBase:new Map(),pfsImp:new Map(),pfsBaseAt:'',pfsBaseState:'load',slow:false,err:null,
   view:'agenda',editId:null,f:{range:'oggi',day:'',stato:'',comm:'',tipo:'',tec:'',q:''},
-  mag:{tab:'prodotti',prod:null,pst:'',pq:'',q:'',mode:'ser',comm:'',lastComm:''},ar:{q:'',mese:'',tipo:'',comm:'',tec:''},rep:{per:'mese',ref:new Date().toISOString().slice(0,10),comm:'',tipo:'',tec:''},repMine:false,imp:{txt:'',rows:null,skip:true,def:{tipo:'',comm:'',rete:'',data:'',fascia:'',tec:''}},nuovaMode:'one',modal:null,up:null,dupOk:null,needReg:null,busy:false};
+  mag:{tab:'prodotti',prod:null,pst:'',pq:'',q:'',mode:'modem',comm:'',lastComm:''},ar:{q:'',mese:'',tipo:'',comm:'',tec:''},rep:{per:'mese',ref:new Date().toISOString().slice(0,10),comm:'',tipo:'',tec:''},repMine:false,imp:{txt:'',rows:null,skip:true,def:{tipo:'',comm:'',rete:'',data:'',fascia:'',tec:''}},nuovaMode:'one',modal:null,up:null,dupOk:null,needReg:null,busy:false};
 
 const tecsOf=p=>Array.isArray(p?.tecnici)?p.tecnici:(p?.tecnicoId?[p.tecnicoId]:[]);
 const statoOf=(id,p)=>S.es.has(id)?'fatta':(tecsOf(p).length?'assegnata':'libera');
@@ -519,6 +520,8 @@ const VAL={
   chk:l=>l.map(s=>{const u=S.un.get(sk(s));if(!u)return[s,'ko','Non presente in magazzino'];const [k,lab]=uLab(u);return[s,k==='neu'?'ok':k,prodName(u.prodottoId)+(u.committente?' · '+u.committente:'')+' · '+lab]}),
   pre:l=>l.map(s=>{const u=S.un.get(sk(s));if(!u)return[s,'ko','Non presente in magazzino: avvisa l\'ufficio'];const d=prodName(u.prodottoId)+(u.committente?' · '+u.committente:'');if(u.stato==='installato')return[s,'ko','Già installato · ordine '+(u.ordine||'—')];if(u.stato==='scaricato')return[s,'ko','Scaricato dal magazzino'];if(u.stato==='tecnico'&&u.tecnicoId===S.me)return[s,'neu',d+' · già in carico a te'];if(u.stato==='tecnico')return[s,'ko',d+' · in carico a '+tecName(u.tecnicoId)];return[s,'ok',d]}),
   sca:l=>l.map(s=>{const u=S.un.get(sk(s));if(!u)return[s,'ko','Non trovato'];if(u.stato==='installato')return[s,'ko','Installato · ordine '+(u.ordine||'—')+': non scaricabile'];if(u.stato==='scaricato')return[s,'neu','Già scaricato'];const d=prodName(u.prodottoId)+(u.committente?' · '+u.committente:'');if(u.stato==='tecnico')return[s,'wait',d+' · in carico a '+tecName(u.tecnicoId)];return[s,'ok',d]}),
+  asm:l=>{const mod=S.mag.mod;return l.map(x=>{const u=S.un.get(sk(x));if(!u)return mod?[x,'wait','Nuovo: lo carico come '+prodName(mod)+' e lo assegno']:[x,'ko','Scegli prima il modello'];if(mod&&u.prodottoId!==mod)return[x,'ko','È un altro prodotto: '+prodName(u.prodottoId)];return VAL.ass([x])[0]})},
+  rfas:l=>{const tid=$('#atec')?.value;return l.map(c=>{const r=S.rf.get(rfk(c));if(!r)return[c,'wait','Nuovo: lo registro in '+($('#rcom')?.value||'')+' e lo assegno'];if(r.stato==='usato'&&r.tecnicoId===tid&&!r.praticaId)return[c,'neu','Già di questo tecnico'];if(r.stato==='usato')return[c,'ko','Già usato'+(r.tecnicoId?' · '+tecName(r.tecnicoId):'')+(r.ordine?' · ordine '+r.ordine:'')];return[c,'ok','Libero · '+r.committente]})},
   ass:l=>{const tid=$('#atec')?.value;return l.map(s=>{const u=S.un.get(sk(s));if(!u)return[s,'ko','Non trovato'];if(u.stato==='scaricato')return[s,'ko','Scaricato dal magazzino'];if(u.stato==='installato')return[s,'ko','Già installato · ordine '+(u.ordine||'—')];if(u.stato==='tecnico'&&u.tecnicoId===tid)return[s,'neu','Già assegnato a questo tecnico'];if(u.stato==='tecnico')return[s,'wait',prodName(u.prodottoId)+' · riassegna da '+tecName(u.tecnicoId)];return[s,'ok',prodName(u.prodottoId)]})},
   rie:l=>l.map(s=>{const u=S.un.get(sk(s));if(!u)return[s,'ko','Non presente in magazzino'];const d=prodName(u.prodottoId)+(u.committente?' · '+u.committente:'');
     if(u.stato==='tecnico')return[s,'ok',d+' · torna da '+tecName(u.tecnicoId)];
@@ -1137,10 +1140,18 @@ function bindCarica(){
     btn.disabled=false;btn.textContent='Carica in magazzino';
   };
 }
-function assegnaHTML(){if(S.mag.mode==='rie')S.mag.mode='ser';const m=S.mag.mode;
-  return `<form class="card pf" id="aform" novalidate><h3>Movimenta materiale</h3>
-   <div class="seg">${[['ser','Assegna per seriale'],['qty','Assegna per quantità']].map(([k,l])=>`<label><input type="radio" name="amode" value="${k}" ${m===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
-   ${m!=='rie'?`<label class="f">Tecnico <span class="req">*</span><select class="in" id="atec">${tecOpts('','Scegli tecnico')}</select></label>`:''}
+const modAvail=(id,c)=>unitsOf(id).filter(u=>u.stato==='magazzino'&&(!c||u.committente===c)).length;
+function assegnaHTML(){if(S.mag.mode==='rie'||!S.mag.mode)S.mag.mode='modem';const m=S.mag.mode,mods=[...modelli('ont'),...modelli('modem')],qc=S.mag.comm||S.mag.lastComm||COMM[0];
+  return `<form class="card pf" id="aform" novalidate><h3>Assegna ai tecnici</h3>
+   <div class="seg">${[['modem','Modem e ONT'],['rfid','RFID'],['ser','Per seriale'],['qty','Per quantità']].map(([k,l])=>`<label><input type="radio" name="amode" value="${k}" ${m===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
+   <label class="f">Tecnico <span class="req">*</span><select class="in" id="atec">${tecOpts(S.mag.tec||'','Scegli tecnico')}</select></label>
+   ${m==='modem'?`<label class="f">Committente<select class="in" id="qcom">${COMM.map(c=>`<option ${qc===c?'selected':''}>${c}</option>`).join('')}</select></label>
+     <div class="lbl">Modello</div>${mods.length?`<div class="mchips">${mods.map(([id,p])=>`<button type="button" class="mchip2 ${S.mag.mod===id?'on':''}" data-amod="${esc(id)}">${ic(p.cat==='ont'?'ont':'wifi')}<span>${esc(p.nome)}</span><b>${modAvail(id,qc)}</b></button>`).join('')}</div><p class="note" style="margin-top:-4px">Il numero è quanti ce ne sono in magazzino per questo committente.</p>`:`<p class="note">Nessun modello registrato: aggiungili in Nuova pratica → “Modelli ONT e modem”.</p>`}
+     ${serBox('asm','Seriali da consegnare','Scansiona il codice a barre o scrivi il seriale, uno per riga')}${canNfc()?`<div class="acts" style="margin:-6px 0 10px"><button type="button" class="btn sm" data-nfcadd="asm">${ic('nfc')}Leggi con NFC</button></div>`:''}
+     <label class="f" style="max-width:260px">Oppure quanti pezzi di questo modello<input class="in" id="qn2" type="number" min="0" inputmode="numeric" placeholder="0"></label>`:''}
+   ${m==='rfid'?`<label class="f">Committente (per i codici nuovi)<select class="in" id="rcom">${COMM.map(c=>`<option ${qc===c?'selected':''}>${c}</option>`).join('')}</select></label>
+     ${serBox('rfas','Codici RFID','Scrivi o scansiona i codici RFID, uno per riga')}${canNfc()?`<div class="acts" style="margin:-6px 0 10px"><button type="button" class="btn sm" data-nfcadd="rfas">${ic('nfc')}Leggi con NFC</button></div>`:''}
+     <p class="note">Gli RFID assegnati risultano già presi dal tecnico: li vede in RFID come “presi da te” e li collega alla pratica quando li usa.</p>`:''}
    ${m==='ser'?serBox('ass','Seriali da consegnare'):''}
    ${m==='qty'?`<div class="grid2"><label class="f">Committente <span class="req">*</span><select class="in" id="qcom">${COMM.map(c=>`<option ${(S.mag.comm||S.mag.lastComm||COMM[0])===c?'selected':''}>${c}</option>`).join('')}</select></label><label class="f">Prodotto<select class="in" id="qprod">${[...S.pd].sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([id,p])=>`<option value="${esc(id)}">${esc(p.nome)}</option>`).join('')}</select></label></div><label class="f" style="max-width:220px">Quantità<input class="in" id="qn" type="number" min="1" value="1" inputmode="numeric"></label><p class="note" id="qav"></p>`:''}
    <div class="err" id="aerr"></div><div class="acts"><button class="btn yel" type="submit">${m==='rie'?'Registra rientro':'Assegna'}</button></div></form>
@@ -1152,11 +1163,13 @@ const qList=()=>{const c=$('#qcom')?.value||'';return unitsOf($('#qprod')?.value
 function qAvail(){const n=qList().length;$('#qav').textContent=`Disponibili in magazzino: ${n}`;return n}
 function bindAssegna(){
   const f=$('#aform');
-  f.addEventListener('change',e=>{if(e.target.name==='amode'){S.mag.mode=e.target.value;render()}if(e.target.id==='atec')sbUpdate('ass');if(e.target.id==='qprod'||e.target.id==='qcom')qAvail()});
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-amod]');if(b){S.mag.mod=b.dataset.amod;S.mag.tec=$('#atec').value;const keep=$('#sb-asm')?.value||'';render();const t=$('#sb-asm');if(t&&keep){t.value=keep;sbUpdate('asm')}}});
+  f.addEventListener('change',e=>{if(e.target.name==='amode'){S.mag.mode=e.target.value;S.mag.tec=$('#atec').value;render()}if(e.target.id==='atec'){S.mag.tec=e.target.value;if($('#sb-ass'))sbUpdate('ass');if($('#sb-rfas'))sbUpdate('rfas')}if(e.target.id==='rcom'&&$('#sb-rfas'))sbUpdate('rfas');if(e.target.id==='qcom'&&S.mag.mode==='modem'){S.mag.comm=e.target.value;S.mag.tec=$('#atec').value;render();return}if(e.target.id==='qprod'||e.target.id==='qcom')qAvail()});
   if($('#qprod'))qAvail();
   f.onsubmit=async e=>{
     e.preventDefault();const m=S.mag.mode,er=$('#aerr'),btn=f.querySelector('button[type=submit]');er.textContent='';
     const tid=$('#atec')?.value||'';if(m!=='rie'&&!tid){er.textContent='Scegli il tecnico.';return}
+    if(m==='modem'||m==='rfid')return assSubmit(m,tid,btn,er);
     let keys=[];
     if(m==='ser')keys=VAL.ass(serials('ass')).filter(r=>r[1]==='ok'||r[1]==='wait').map(r=>sk(r[0]));
     else if(m==='rie')keys=VAL.rie(serials('rie')).filter(r=>r[1]==='ok').map(r=>sk(r[0]));
@@ -1170,6 +1183,21 @@ function bindAssegna(){
     if(errs.length)er.textContent=`${errs.length} non salvati.`;else render();
   };
 }
+async function assSubmit(m,tid,btn,er){const now=new Date().toISOString();let jobs=[],nuovi=0;
+  if(m==='modem'){const mod=S.mag.mod,c=$('#qcom').value;if(!mod){er.textContent='Scegli il modello.';return}
+    const r=VAL.asm(serials('asm'));for(const [x,k] of r){if(k!=='ok'&&k!=='wait')continue;const u=S.un.get(sk(x));
+      if(!u){nuovi++;jobs.push(()=>S.db.doc('unita/'+sk(x)).set({seriale:x,prodottoId:mod,committente:c,stato:'tecnico',tecnicoId:tid,praticaId:'',ordine:'',idRisorsa:'',createdAt:now,assignedAt:now,installedAt:'',scaricatoAt:'',motivoScarico:'',notaScarico:''}))}
+      else jobs.push(()=>S.db.doc('unita/'+sk(x)).update({stato:'tecnico',tecnicoId:tid,assignedAt:now}))}
+    if(!jobs.length){const n=parseInt($('#qn2').value,10)||0;const av=unitsOf(mod).filter(u=>u.stato==='magazzino'&&u.committente===c).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''));
+      if(!n){er.textContent='Scansiona i seriali oppure scrivi quanti pezzi.';return}if(n>av.length){er.textContent=`In magazzino ci sono solo ${av.length} ${prodName(mod)} di ${c}.`;return}
+      jobs=av.slice(0,n).map(u=>()=>S.db.doc('unita/'+sk(u.seriale)).update({stato:'tecnico',tecnicoId:tid,assignedAt:now}))}}
+  else{const c=$('#rcom').value;for(const [x,k] of VAL.rfas(serials('rfas'))){if(k!=='ok'&&k!=='wait')continue;const r=S.rf.get(rfk(x));
+      if(!r){nuovi++;jobs.push(()=>S.db.doc('rfid/'+rfk(x)).set({codice:x,committente:c,stato:'usato',tecnicoId:tid,praticaId:'',ordine:'',idRisorsa:'',usatoAt:now,createdAt:now,createdBy:S.me||'',assegnatoDa:S.me||''}))}
+      else jobs.push(()=>S.db.doc('rfid/'+rfk(x)).update({stato:'usato',tecnicoId:tid,praticaId:'',ordine:'',idRisorsa:'',usatoAt:now,assegnatoDa:S.me||''}))}
+    if(!jobs.length){er.textContent='Nessun RFID valido da assegnare.';return}}
+  btn.disabled=true;S.busy=true;const errs=await pool(jobs,j=>j(),6,d=>btn.textContent=`Salvo ${d} di ${jobs.length}…`);S.busy=false;btn.disabled=false;btn.textContent='Assegna';
+  play(errs.length?'err':'ok');toast(`${jobs.length-errs.length} ${m==='rfid'?'RFID':'pezzi'} assegnati a ${tecName(tid)}${nuovi?' · '+nuovi+' nuovi registrati':''}`);
+  if(errs.length)er.textContent=`${errs.length} non salvati, riprova.`;else{S.mag.tec=tid;render()}}
 function rientroHTML(){
   const lim=addDays(today(),-30),recent=[...S.un.values()].filter(u=>u.rientroAt&&u.rientroAt.slice(0,10)>=lim).sort((a,b)=>b.rientroAt.localeCompare(a.rientroAt));
   return `<form class="card pf" id="rform" novalidate><h3>Rientro dal tecnico</h3>
@@ -1266,6 +1294,7 @@ document.addEventListener('click',e=>{
   const r=t.closest('[data-open]');if(r){S.modal={type:'detail',id:r.dataset.open};renderModal();return}
   if(t.closest('[data-mypin]')){pinSetup(false);return}
   if(t.closest('[data-logoutall]')){S.modal={type:'confirm',title:'Uscire dagli altri dispositivi?',text:'Tutti gli altri telefoni e computer collegati con il tuo account dovranno accedere di nuovo. Questo resta collegato.',ok:'Esci dagli altri',done:'Altri dispositivi disconnessi',fn:()=>S.call('revokeSessions',{keepCurrent:true})};renderModal();return}
+  const uas=t.closest('[data-uass]');if(uas){S.mag.tab='assegna';S.mag.mode='modem';S.mag.tec=uas.dataset.uass;show('magazzino');window.scrollTo(0,0);return}
   const urv=t.closest('[data-urev]');if(urv){const id=urv.dataset.urev;S.modal={type:'confirm',danger:true,title:'Disconnettere '+tecName(id)+'?',text:'Esce subito da tutti i telefoni e computer: per rientrare dovrà inserire email e password. Usalo se ha perso il telefono.',ok:'Disconnetti',done:'Dispositivi disconnessi',fn:()=>S.call('revokeSessions',{userId:id})};renderModal();return}
   if(t.closest('[data-bkxlsx]')){backupXlsx().catch(x=>toast('Backup non riuscito: '+(x.message||x)));return}
   if(t.closest('[data-bkjson]')){dl(new Blob([JSON.stringify(backupData(),null,1)],{type:'application/json'}),`GoFiber-backup-completo-${today()}.json`);toast('Backup completo scaricato');return}
@@ -2009,6 +2038,8 @@ function liveStop(){LIVE.on=false;clearTimeout(LIVE.timer);
   if(LIVE.stream){LIVE.stream.getTracks().forEach(t=>t.stop());LIVE.stream=null}
   const box=$('#scanner');box.hidden=true;box.innerHTML='';
   if(LIVE.seen&&LIVE.seen.size&&!LIVE.single)toast(LIVE.seen.size===1?'1 codice nell\'elenco':LIVE.seen.size+' codici nell\'elenco',true)}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-nfcadd]');if(!n)return;e.preventDefault();const k=n.dataset.nfcadd;
+  nfcStart(n,c=>{const t=$('#sb-'+k);if(!t)return;const cur=new Set(serials(k));if(!cur.has(c)){t.value=(t.value.trim()?t.value.trim()+'\n':'')+c;sbUpdate(k);toast(c+' letto')}})});
 document.addEventListener('click',e=>{const n=e.target.closest('[data-nfc]');if(n){e.preventDefault();nfcStart(n,rfNfcFound);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-live]');if(b){e.preventDefault();liveStart(b.dataset.live)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LIVE.on){e.stopPropagation();liveStop()}},true);
@@ -2178,7 +2209,7 @@ function utentiHTML(){
   <h2 class="cond" style="font-size:24px;margin:8px 0 10px">Da confermare</h2>
   <div class="tlist" style="margin-bottom:22px">${pend.length?pend.map(u=>`<div class="trow" style="border-color:var(--wait)"><div class="nm">${esc(u.x.nome||'—')}<div class="note" style="font-weight:400">${esc(u.x.telefono||'')} · chiede: ${esc(RUOLI[u.x.ruoloRichiesto]||'Tecnico')} · ${esc(dt(u.x.createdAt))}</div></div>${sel(u)}<button class="btn sm yel" data-uok="${esc(u.id)}" ${can?'':'disabled'}>Conferma</button><button class="btn sm dng" data-uno="${esc(u.id)}" ${can?'':'disabled'}>Rifiuta</button></div>`).join(''):'<div class="empty">Nessuna registrazione in attesa.</div>'}</div>
   <h2 class="cond" style="font-size:24px;margin:8px 0 10px">Attivi</h2>
-  <div class="tlist" style="margin-bottom:22px">${S.isOwner?`<div class="trow"><div class="nm">Tu<div class="note" style="font-weight:400">Proprietario dell'app</div></div><span class="pill ok">Amministratore</span></div>`:''}${act.map(u=>`<div class="trow"><div class="nm">${esc(u.x.nome||'—')}<div class="note" style="font-weight:400">${esc(u.x.telefono||'')}${u.x.email?' · '+esc(u.x.email):''}</div></div>${u.r.ruolo==='tecnico'?stats(u.id):''}${sel(u)}${u.r.ruolo==='tecnico'?`<button class="btn sm" data-tf="${esc(u.id)}">Pratiche</button>`:''}${S.remote&&can?`<button class="btn sm" data-upw="${esc(u.id)}">Nuova password</button><button class="btn sm" data-urev="${esc(u.id)}">Disconnetti</button>`:''}<button class="btn sm dng" data-ublk="${esc(u.id)}" ${can&&u.id!==S.me?'':'disabled'}>Sospendi</button></div>`).join('')}</div>
+  <div class="tlist" style="margin-bottom:22px">${S.isOwner?`<div class="trow"><div class="nm">Tu<div class="note" style="font-weight:400">Proprietario dell'app</div></div><span class="pill ok">Amministratore</span></div>`:''}${act.map(u=>`<div class="trow"><div class="nm">${esc(u.x.nome||'—')}<div class="note" style="font-weight:400">${esc(u.x.telefono||'')}${u.x.email?' · '+esc(u.x.email):''}</div></div>${u.r.ruolo==='tecnico'?stats(u.id):''}${sel(u)}${u.r.ruolo==='tecnico'?`<button class="btn sm" data-tf="${esc(u.id)}">Pratiche</button><button class="btn sm yel" data-uass="${esc(u.id)}">${ic('box')}Assegna materiale</button>`:''}${S.remote&&can?`<button class="btn sm" data-upw="${esc(u.id)}">Nuova password</button><button class="btn sm" data-urev="${esc(u.id)}">Disconnetti</button>`:''}<button class="btn sm dng" data-ublk="${esc(u.id)}" ${can&&u.id!==S.me?'':'disabled'}>Sospendi</button></div>`).join('')}</div>
   ${off.length?`<h2 class="cond" style="font-size:24px;margin:8px 0 10px">Sospesi o rifiutati</h2><div class="tlist" style="margin-bottom:22px">${off.map(u=>`<div class="trow"><div class="nm">${esc(u.x.nome||'—')}<div class="note" style="font-weight:400">${esc(u.x.telefono||'')} · ${u.r.stato==='rifiutato'?'rifiutato':'sospeso'}</div></div>${sel(u)}<button class="btn sm" data-uok="${esc(u.id)}" ${can?'':'disabled'}>Riattiva</button>${S.isOwner?`<button class="btn sm dng" data-trm="${esc(u.id)}">Elimina</button>`:''}</div>`).join('')}</div>`:''}
   <div class="card"><h3>Come far registrare una persona</h3><ol class="steps"><li>Dal menu <b>Condividi</b> di questa app su Claude aggiungila come <b>Collaboratore</b> (Contributor) o <b>Editor</b>.</li><li>Apre il link, accede a Claude e si registra con nome, telefono e ruolo.</li><li>La trovi qui in “Da confermare”: scegli il ruolo e premi <b>Conferma</b>.</li></ol>
    <p class="note"><b>Tecnico</b>: vede solo le sue pratiche, le esegue e le chiude, e usa FiberTools. <b>Ufficio</b>: agenda, pratiche, importazione, archivio, riepilogo e magazzino. <b>Amministratore</b>: tutto, compresa la gestione degli utenti.</p></div>`;
