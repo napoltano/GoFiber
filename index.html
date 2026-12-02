@@ -910,7 +910,7 @@ function antiBox(){
   return `<div class="antibox" role="status"><h2><span>ANTICIPO</span>${l.length===1?'1 pratica futura da anticipare':l.length+' pratiche future da anticipare'}</h2>${l.map(([id,p])=>rowHTML(id,p,statoOf(id,p))).join('')}</div>`;
 }
 function selBarHTML(){if(!S.sel)return '';const n=S.sel.size;
-  return `<div class="selbar"><b>${n} ${n===1?'selezionata':'selezionate'}</b><span class="note">Tocca le pratiche per aggiungerle o toglierle</span><div class="acts" style="margin:0"><button type="button" class="btn sm" data-selall>Seleziona tutte</button><button type="button" class="btn sm yel" data-selass ${n?'':'disabled'}>${ic('users')}Assegna a un tecnico</button><button type="button" class="btn sm" data-selend>Annulla</button></div></div>`}
+  return `<div class="selbar"><b>${n} ${n===1?'selezionata':'selezionate'}</b><span class="note">Tocca le pratiche per aggiungerle o toglierle</span><div class="acts" style="margin:0"><button type="button" class="btn sm" data-selall>Seleziona tutte</button><button type="button" class="btn sm yel" data-selass ${n?'':'disabled'}>${ic('users')}Assegna a un tecnico</button><button type="button" class="btn sm dng" data-seldel ${n?'':'disabled'}>Elimina</button><button type="button" class="btn sm" data-selend>Annulla</button></div></div>`}
 (()=>{let tm=null,sx=0,sy=0,fired=false;
   const start=(row,x,y)=>{if(!S.admin||S.view!=='agenda'||!row.closest('#list'))return;sx=x;sy=y;fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;const id=row.dataset.open;if(!S.sel)S.sel=new Set();S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}play('tap');renderList()},550)};
   document.addEventListener('pointerdown',e=>{const r=e.target.closest('article.row[data-open]');if(!r||e.target.closest('a,button'))return;start(r,e.clientX,e.clientY)});
@@ -922,6 +922,9 @@ function selBarHTML(){if(!S.sel)return '';const n=S.sel.size;
     if(!S.sel||S.view!=='agenda')return;
     if(e.target.closest('[data-selend]')){S.sel=null;renderList();return}
     if(e.target.closest('[data-selall]')){filtered().filter(i=>i.st!=='fatta').forEach(i=>S.sel.add(i.id));renderList();return}
+    if(e.target.closest('[data-seldel]')){if(!S.sel.size)return;const ids=[...S.sel].filter(i=>S.pr.has(i)),nd=ids.filter(i=>S.es.has(i)).length;
+      S.modal={type:'confirm',danger:true,title:`Eliminare ${ids.length} ${ids.length===1?'pratica':'pratiche'}?`,text:(ids.length-nd?`${ids.length-nd} verranno eliminate e i materiali assegnati tornano disponibili.`:'')+(nd?` ${nd} già completate vengono tolte dall'agenda ma restano nell'Archivio.`:'')+' Non si può annullare.',ok:'Elimina tutte',done:`${ids.length} ${ids.length===1?'pratica eliminata':'pratiche eliminate'}`,
+        fn:async()=>{const errs=await pool(ids,async id=>{const e=S.es.get(id);if(e&&!e.snap)await S.db.doc('esiti/'+id).update({snap:snapOf(id)});if(!e)await revertUnits(id);await S.db.doc('pratiche/'+id).delete()},6);S.sel=null;renderList();if(errs.length)throw new Error(errs.length+' non eliminate, riprova.')}};renderModal();return}
     if(e.target.closest('[data-selass]')){if(S.sel.size){S.modal={type:'selass'};renderModal()}return}
     const r=e.target.closest('#list article.row[data-open]');if(r&&!e.target.closest('a')){e.preventDefault();e.stopPropagation();const id=r.dataset.open;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);renderList()}},true);
 })();
@@ -1737,8 +1740,8 @@ function ofExport(rows){if(!rows.length)return null;const h=rows[0].map(x=>Strin
   const out=[['Ordine','ID risorsa','Indirizzo','Comune','PFS','Splitter','Data','Fascia','Tipo','Committente','Rete','Tecnico','Nota']];
   for(const r of rows.slice(1)){if(!r.some(c=>String(c).trim()))continue;const ini=g(r,'Inizio Appuntamento'),m=/^(\S+)\s+(\d{1,2}[:.]\d{2})/.exec(ini);
     const wo=g(r,'Id Work Order').toUpperCase(),cm=COMM.find(c=>wo.startsWith(c.toUpperCase()))||'';
-    const nota=[g(r,'TT Id')&&'TT '+g(r,'TT Id'),g(r,'Codice Operatore')&&'Operatore '+g(r,'Codice Operatore'),g(r,'Descrizione Diagnosi Soc'),g(r,'Tipo Servizio')&&'Servizio '+g(r,'Tipo Servizio'),g(r,'Nome Pte')&&'PTE '+g(r,'Nome Pte'),g(r,'Tempo Obiettivo')&&'Scadenza '+g(r,'Tempo Obiettivo'),g(r,'Id Work Order')&&'WO '+g(r,'Id Work Order')].filter(Boolean).join(' · ');
-    out.push([g(r,'Codice'),g(r,'Id Risorsa')||g(r,'Codice Esterno'),tcase(g(r,'Indirizzo')),tcase(g(r,'Comune')),g(r,'Pfs'),[g(r,'Gpon Attestazione'),g(r,'Nome Splitter Pfs')&&'porta '+g(r,'Nome Splitter Pfs')].filter(Boolean).join(' '),m?m[1]:ini,m?m[2]:'',/guast/i.test(g(r,'Categoria Guasto'))||!g(r,'Categoria Guasto')?'Assurance':g(r,'Categoria Guasto'),cm,'Open Fiber',g(r,'Tecnico (TechnicianName)')||'',nota])}
+    const nota=[g(r,'Codice')&&'Codice '+g(r,'Codice'),g(r,'Codice Operatore')&&'Operatore '+g(r,'Codice Operatore'),g(r,'Descrizione Diagnosi Soc'),g(r,'Tipo Servizio')&&'Servizio '+g(r,'Tipo Servizio'),g(r,'Nome Pte')&&'PTE '+g(r,'Nome Pte'),g(r,'Tempo Obiettivo')&&'Scadenza '+g(r,'Tempo Obiettivo'),g(r,'Id Work Order')&&'WO '+g(r,'Id Work Order')].filter(Boolean).join(' · ');
+    out.push([g(r,'TT Id')||g(r,'Codice'),g(r,'Id Risorsa')||g(r,'Codice Esterno'),tcase(g(r,'Indirizzo')),tcase(g(r,'Comune')),g(r,'Pfs'),[g(r,'Gpon Attestazione'),g(r,'Nome Splitter Pfs')&&'porta '+g(r,'Nome Splitter Pfs')].filter(Boolean).join(' '),m?m[1]:ini,m?m[2]:'',/guast/i.test(g(r,'Categoria Guasto'))||!g(r,'Categoria Guasto')?'Assurance':g(r,'Categoria Guasto'),cm,'Open Fiber',g(r,'Tecnico (TechnicianName)')||'',nota])}
   return out}
 function buildImport(rows){
   if(!rows.length)return null;const of=ofExport(rows);if(of)rows=of;let cols=rows[0].map(hk);let body=rows.slice(1);
