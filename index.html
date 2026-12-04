@@ -43,6 +43,20 @@ header.app .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min
 .logo .mk{overflow:hidden;padding:0}.logo .mk svg{width:100%;height:100%;display:block}
 .logo b{font-family:var(--hf);font-size:22px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .logo small{display:block;font-size:12px;opacity:.6;font-weight:400}
+.daybar{display:flex;align-items:stretch;gap:6px;margin:4px 0 10px}
+.dnav{flex:none;width:52px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}.dnav .i{width:26px;height:26px}
+.dmid{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;border:1px solid var(--pri);background:var(--pris);color:var(--prink);cursor:pointer;padding:6px;text-align:center}
+.dmid b{font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.dmid small{font-size:13px;opacity:.85}
+.dmid input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;cursor:pointer}
+.fbtn{flex:none;min-height:58px;border-radius:14px;padding:0 12px;gap:6px}.fbad{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:#fff;color:var(--pri);font-size:13px;font-weight:800;padding:0 6px}
+.actf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chip.sm{min-height:34px;padding:4px 12px;font-size:14px}
+#fsheet .fsh-bg{position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:60}
+#fsheet .fsh{position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3);max-width:720px;margin:0 auto;animation:fshup .18s ease-out}
+@keyframes fshup{from{transform:translateY(40px);opacity:.4}}
+.fsh-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}.fsh-h h3{margin:0;font-size:22px}
+.fsh-b{overflow:auto;padding:4px 18px 10px}.fgrp{margin:10px 0 6px}.fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fsh-f{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.fsh-f .btn{flex:1;justify-content:center;min-height:52px;font-size:17px}.fsh-f .btn.yel{flex:2}
+body.noscroll{overflow:hidden}
 .gnav{order:3;width:100%;display:flex;gap:8px;margin:0 0 8px;position:relative}
 .mbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pris);color:var(--prink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;max-width:46%}
 .mbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbtn .chev{width:16px;height:16px;transition:transform .15s}.mbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
@@ -423,7 +437,7 @@ $('#thm').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'
 const S={db:null,user:null,assets:null,admin:false,me:null,state:'load',
   pr:new Map(),es:new Map(),tec:new Map(),pd:new Map(),un:new Map(),rf:new Map(),rfv:{comm:'',f:'liberi',q:''},cr:new Map(),crv:{az:'',q:'',show:new Set()},
   loaded:{pr:false,es:false,tec:false,pd:false,un:false,pfsx:false,ro:false,cfg:false,rf:false,cr:false},pfs:new Map(),pfsDocs:new Map(),roles:new Map(),cfgMap:new Map(),cfg:{},role:null,gate:undefined,boss:false,isOwner:false,canApprove:false,forceReg:false,pfsBase:new Map(),pfsImp:new Map(),pfsBaseAt:'',pfsBaseState:'load',slow:false,err:null,
-  view:'agenda',editId:null,f:{range:'oggi',day:'',stato:'',comm:'',tipo:'',tec:'',q:''},
+  view:'agenda',editId:null,f:{range:'giorno',day:'',stato:'',comm:'',tipo:'',tec:'',q:''},
   mag:{tab:'prodotti',prod:null,pst:'',pq:'',q:'',mode:'modem',comm:'',lastComm:''},ar:{q:'',mese:'',tipo:'',comm:'',tec:''},rep:{per:'mese',ref:new Date().toISOString().slice(0,10),comm:'',tipo:'',tec:''},repMine:false,imp:{txt:'',rows:null,skip:true,def:{tipo:'',comm:'',rete:'',data:'',fascia:'',tec:''}},nuovaMode:'one',modal:null,up:null,dupOk:null,needReg:null,busy:false};
 
 const tecsOf=p=>Array.isArray(p?.tecnici)?p.tecnici:(p?.tecnicoId?[p.tecnicoId]:[]);
@@ -896,7 +910,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function live(){notifCheck();bellRender();
   const fr=S.forceReg;if(applyRole()&&!fr){render()}
   else if(S.gate){tabs();if(!fr&&S.gate!=='nuovo')render()}
-  else if(S.view==='agenda'){renderList();fillTecFilter();tabs()}
+  else if(S.view==='agenda'){renderList();{const a=$('#actf');if(a)a.innerHTML=activeFHTML()}tabs()}
   else if(S.view==='tecnici'){render()}
   else if(S.view==='materiale'){const l=$('#matList');if(l)l.innerHTML=matListHTML();sbUpdate('pre');tabs()}
   else if(S.view==='archivio'){renderArch();tabs()}
@@ -910,52 +924,71 @@ function live(){notifCheck();bellRender();
 }
 
 /* ---------- agenda ---------- */
+const FA=x=>Array.isArray(x)?x:(x?[x]:[]);
+const FPER={giorno:'Giorno scelto',sett:'Prossimi 7 giorni',aperte:'Da chiudere (giorni passati)',tutte:'Tutte le date'};
+function fDay(){const f=S.f;if(f.range==='oggi'){f.range='giorno';f.day=today()}else if(f.range==='domani'){f.range='giorno';f.day=addDays(today(),1)}if(!f.day)f.day=today();return f.day}
+function fCount(){const f=S.f;return FA(f.stato).length+FA(f.car).length+FA(f.tipo).length+FA(f.comm).length+(S.admin?FA(f.tec).length:0)+(f.sosp?1:0)+(f.range!=='giorno'?1:0)}
+function dayLab(){const f=S.f,d=fDay();if(f.range==='sett')return['Prossimi 7 giorni',dmy(today())+' – '+dmy(addDays(today(),6))];if(f.range==='aperte')return['Da chiudere','giorni passati non completate'];if(f.range==='tutte')return['Tutte le date','tutto il calendario'];
+  const t=today(),rel=d===t?'Oggi':d===addDays(t,1)?'Domani':d===addDays(t,-1)?'Ieri':d===addDays(t,2)?'Dopodomani':'';const w=new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});const W=w.charAt(0).toUpperCase()+w.slice(1);return[rel||W,rel?W:new Date(d+'T12:00:00').getFullYear()+'']}
+function activeFHTML(){const f=S.f,o=[];
+  if(f.range!=='giorno')o.push(['range','',FPER[f.range]]);
+  FA(f.stato).forEach(v=>o.push(['stato',v,ST[v]]));FA(f.car).forEach(v=>o.push(['car',v,v==='no'?'Da prendere in carico':'In carico']));FA(f.tipo).forEach(v=>o.push(['tipo',v,v]));FA(f.comm).forEach(v=>o.push(['comm',v,v]));
+  if(S.admin)FA(f.tec).forEach(v=>o.push(['tec',v,v==='__none'?'Non assegnate':tecName(v)]));if(f.sosp)o.push(['sosp','',f.sosp==='si'?'Solo sospese':'Senza sospese']);
+  return o.length?`<div class="actf">${o.map(([k,v,l])=>`<button type="button" class="chip on sm" data-frm="${k}" data-v="${esc(v)}">${esc(l)} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="lnk" data-frm="all">Azzera</button></div>`:''}
 function agendaHTML(){
-  const f=S.f;const ch=[['oggi','Oggi'],['domani','Domani'],['sett','7 giorni'],['aperte','Da chiudere'],['tutte','Tutte']];
-  return `<div class="ph"><div><h1>${S.admin?'Agenda':'Le mie pratiche'}</h1><div class="sub">${esc(new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</div></div>
+  const [a,b]=dayLab(),n=fCount();
+  return `<div class="ph"><div><h1>${S.admin?'Agenda':'Le mie pratiche'}</h1></div>
    ${S.admin?`<div class="sp"><a class="btn yel" href="#nuova">${ic('plus')}Nuova pratica</a></div>`:''}</div>
   <div class="kpis" id="stats"></div>
-  <div class="bar" id="chips">${ch.map(([k,l])=>`<button class="chip ${f.range===k?'on':''}" data-r="${k}">${l}</button>`).join('')}
-    <input type="date" class="chip ${f.range==='giorno'?'on':''}" id="fday" aria-label="Vai al giorno" value="${esc(f.day)}"></div>
-  <div class="filters">
-    <input class="in q" id="fq" type="search" placeholder="Cerca ordine, ID risorsa, indirizzo, telefono, PFS" value="${esc(f.q)}">
-    <select class="in" id="fst" aria-label="Stato"><option value="">Tutti gli stati</option>${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${f.stato===k?'selected':''}>${l}</option>`).join('')}</select>
-    <select class="in" id="fca" aria-label="Presa in carico"><option value="">Presa in carico: tutte</option><option value="no" ${f.car==='no'?'selected':''}>Da prendere in carico</option><option value="si" ${f.car==='si'?'selected':''}>In carico</option></select>
-    <select class="in" id="fti" aria-label="Tipo intervento"><option value="">Assurance e delivery</option>${TIPI.map(t=>`<option ${f.tipo===t?'selected':''}>${t}</option>`).join('')}</select>
-    <select class="in" id="fcm" aria-label="Committente"><option value="">Tutti i committenti</option>${COMM.map(c=>`<option ${f.comm===c?'selected':''}>${c}</option>`).join('')}</select>
-    ${S.admin?`<select class="in" id="ftc" aria-label="Tecnico"></select>`:'<span></span>'}
-  </div><div id="list"></div>`;
+  <div class="daybar" id="daybar"><button type="button" class="dnav" data-dd="-1" aria-label="Giorno prima"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+   <label class="dmid"><b>${esc(a)}</b><small>${esc(b)}</small><input type="date" id="fday" value="${esc(fDay())}" aria-label="Scegli il giorno dal calendario"></label>
+   <button type="button" class="dnav" data-dd="1" aria-label="Giorno dopo"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+   <button type="button" class="btn fbtn ${n?'pri':''}" id="fopen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>Filtri${n?` <span class="fbad">${n}</span>`:''}</button></div>
+  ${S.f.range!=='giorno'||fDay()!==today()?`<div style="text-align:center;margin:-4px 0 8px"><button type="button" class="lnk" data-today>Torna a oggi</button></div>`:''}
+  <div id="actf">${activeFHTML()}</div><div id="list"></div>`;
 }
-function fillTecFilter(){
-  const s=$('#ftc');if(!s)return;
-  const opts=[['','Tutti i tecnici'],['__none','Non assegnate'],...activeTecs().map(([id,t])=>[id,t.nome||'Tecnico'])];
-  s.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}" ${S.f.tec===v?'selected':''}>${esc(l)}</option>`).join('');
-}
+function fSheetHTML(){const d=S.fd,on=(k,v)=>FA(d[k]).includes(v);
+  const grp=(t,k,opts,single)=>`<div class="fgrp"><div class="lbl">${t}</div><div class="fchips">${opts.map(([v,l])=>`<button type="button" class="chip ${single?(d[k]===v?'on':''):(on(k,v)?'on':'')}" data-fk="${k}" data-fv="${esc(v)}" ${single?'data-single="1"':''} aria-pressed="${single?d[k]===v:on(k,v)}">${esc(l)}</button>`).join('')}</div></div>`;
+  return `<div class="fsh-bg" data-fclose></div><div class="fsh" role="dialog" aria-label="Filtri"><div class="fsh-h"><h3>Filtri</h3><button type="button" class="thm" data-fclose aria-label="Chiudi">×</button></div><div class="fsh-b">
+   ${grp('Periodo','range',Object.entries(FPER),true)}
+   ${grp('Stato','stato',Object.entries(ST))}
+   ${grp('Presa in carico','car',[['no','Da prendere in carico'],['si','In carico']])}
+   ${grp('Tipo','tipo',TIPI.map(t=>[t,t]))}
+   ${grp('Committente','comm',COMM.map(c=>[c,c]))}
+   ${S.admin?grp('Tecnico','tec',[['__none','Non assegnate'],...activeTecs().map(([id,t])=>[id,t.nome||'Tecnico'])]):''}
+   ${grp('Sospese','sosp',[['','Tutte'],['si','Solo sospese'],['no','Senza sospese']],true)}
+  </div><div class="fsh-f"><button type="button" class="btn" data-freset>Azzera</button><button type="button" class="btn yel" data-fapply>${ic('check')}Applica</button></div></div>`}
 function bindAgenda(){
-  fillTecFilter();
-  $('#chips').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;S.f.range=b.dataset.r;render()};
+  $('#daybar').onclick=e=>{const b=e.target.closest('[data-dd]');if(b){S.f.day=addDays(fDay(),+b.dataset.dd);S.f.range='giorno';render();return}
+    if(e.target.closest('#fopen')){S.fd={...S.f,stato:[...FA(S.f.stato)],car:[...FA(S.f.car)],tipo:[...FA(S.f.tipo)],comm:[...FA(S.f.comm)],tec:[...FA(S.f.tec)],sosp:S.f.sosp||''};let el=$('#fsheet');if(!el){el=document.createElement('div');el.id='fsheet';document.body.appendChild(el)}el.innerHTML=fSheetHTML();document.body.classList.add('noscroll');return}
+    const m=e.target.closest('.dmid');if(m&&!e.target.matches('input')){const i=$('#fday');try{i.showPicker()}catch(x){i.focus();i.click()}}};
   $('#fday').onchange=e=>{if(e.target.value){S.f.day=e.target.value;S.f.range='giorno';render()}};
-  $('#fq').oninput=e=>{S.f.q=e.target.value;renderList()};
-  $('#fst').onchange=e=>{S.f.stato=e.target.value;renderList()};
-  $('#fca').onchange=e=>{S.f.car=e.target.value;renderList()};
-  $('#fcm').onchange=e=>{S.f.comm=e.target.value;renderList()};
-  $('#fti').onchange=e=>{S.f.tipo=e.target.value;renderList()};
-  if($('#ftc'))$('#ftc').onchange=e=>{S.f.tec=e.target.value;renderList()};
+  const td=$('[data-today]');if(td)td.onclick=()=>{S.f.day=today();S.f.range='giorno';render()};
+  $('#actf').onclick=e=>{const b=e.target.closest('[data-frm]');if(!b)return;const k=b.dataset.frm,v=b.dataset.v;
+    if(k==='all'){Object.assign(S.f,{stato:'',car:'',tipo:'',comm:'',tec:'',sosp:'',range:'giorno'})}else if(k==='range')S.f.range='giorno';else if(k==='sosp')S.f.sosp='';else S.f[k]=FA(S.f[k]).filter(x=>x!==v);render()};
 }
+document.addEventListener('click',e=>{const sh=e.target.closest('#fsheet');if(!sh)return;
+  const close=()=>{sh.innerHTML='';document.body.classList.remove('noscroll')};
+  if(e.target.closest('[data-fclose]')){close();return}
+  const c=e.target.closest('[data-fk]');if(c){const k=c.dataset.fk,v=c.dataset.fv;if(c.dataset.single)S.fd[k]=v;else{const a=FA(S.fd[k]);S.fd[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}
+    const sc=sh.querySelector('.fsh-b').scrollTop;sh.innerHTML=fSheetHTML();sh.querySelector('.fsh-b').scrollTop=sc;return}
+  if(e.target.closest('[data-freset]')){Object.assign(S.fd,{stato:[],car:[],tipo:[],comm:[],tec:[],sosp:'',range:'giorno'});sh.innerHTML=fSheetHTML();return}
+  if(e.target.closest('[data-fapply]')){S.f={...S.f,...S.fd,q:''};close();if(S.view==='agenda')render();else show('agenda')}});
 function filtered(){
   const f=S.f,t=today();let lo=null,hi=null;
-  if(f.range==='oggi')lo=hi=t;else if(f.range==='domani')lo=hi=addDays(t,1);else if(f.range==='sett'){lo=t;hi=addDays(t,6)}else if(f.range==='giorno'&&f.day)lo=hi=f.day;
-  const q=f.q.trim().toLowerCase();const out=[];
+  fDay();if(f.range==='oggi')lo=hi=t;else if(f.range==='domani')lo=hi=addDays(t,1);else if(f.range==='sett'){lo=t;hi=addDays(t,6)}else if(f.range==='giorno'&&f.day)lo=hi=f.day;
+  const q=(f.q||'').trim().toLowerCase();const out=[];const fS=FA(f.stato),fC=FA(f.car),fT=FA(f.tipo),fM=FA(f.comm),fX=FA(f.tec);
   for(const [id,p] of S.pr){
     if(!S.admin&&!tecsOf(p).includes(S.me))continue;
     const st=statoOf(id,p);
     if(f.range==='aperte'&&!(p.data<t&&st!=='fatta'))continue;
     if(lo&&(p.data<lo||p.data>hi))continue;
-    if(f.stato&&st!==f.stato)continue;
-    if(f.car==='no'&&(carOf(p)||st==='fatta'))continue;if(f.car==='si'&&!carOf(p))continue;
-    if(f.comm&&p.committente!==f.comm)continue;
-    if(f.tipo&&p.tipo!==f.tipo)continue;
-    if(S.admin&&f.tec){if(f.tec==='__none'?tecsOf(p).length:!tecsOf(p).includes(f.tec))continue}
+    if(fS.length&&!fS.includes(st))continue;
+    if(fC.length){const c=carOf(p);if(!((fC.includes('no')&&!c&&st!=='fatta')||(fC.includes('si')&&c)))continue}
+    if(fM.length&&!fM.includes(p.committente))continue;
+    if(fT.length&&!fT.includes(p.tipo))continue;
+    if(S.admin&&fX.length){const ts=tecsOf(p);if(!fX.some(x=>x==='__none'?!ts.length:ts.includes(x)))continue}
+    if(f.sosp==='si'&&!(p.sospesa&&st!=='fatta'))continue;if(f.sosp==='no'&&p.sospesa&&st!=='fatta')continue;
     if(q){const mat=(S.es.get(id)?.materiali||[]).join(' ');if(![p.tipo,p.rete,p.ordine,p.idRisorsa,p.indirizzo,p.telefono,p.pfs,pv(id,p,'permuta'),pv(id,p,'splitter'),p.committente,mat,apTxt(p,'ont'),apTxt(p,'modem'),carLab(carOf(p))].join(' ').toLowerCase().includes(q))continue}
     out.push({id,p,st});
   }
@@ -1398,7 +1431,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-pdel]')){const id=S.mag.prod;S.modal={type:'confirm',danger:true,title:'Eliminare il prodotto?',text:`${prodName(id)} non ha pezzi e verrà eliminato.`,ok:'Elimina',done:'Prodotto eliminato',fn:async()=>{await S.db.doc('prodotti/'+id).delete();S.mag.prod=null;render()}};renderModal();return}
   const ur=t.closest('[data-urest]');if(ur){const k=ur.dataset.urest,u=S.un.get(k);S.modal={type:'confirm',title:'Ripristinare il seriale?',text:`${u?.seriale||''} torna disponibile in magazzino.`,ok:'Ripristina',done:'Seriale ripristinato',fn:()=>S.db.doc('unita/'+k).update({stato:'magazzino',tecnicoId:'',motivoScarico:'',notaScarico:'',scaricatoAt:''})};renderModal();return}
   const ud=t.closest('[data-udel]');if(ud){const k=ud.dataset.udel,u=S.un.get(k);S.modal={type:'confirm',danger:true,title:'Eliminare il seriale?',text:`${u?.seriale||''} verrà tolto dal magazzino.`,ok:'Elimina',done:'Seriale eliminato',fn:()=>S.db.doc('unita/'+k).delete()};renderModal();return}
-  const v=t.closest('[data-tf]');if(v){S.f={...S.f,tec:v.dataset.tf,range:'tutte'};show('agenda');return}
+  const v=t.closest('[data-tf]');if(v){S.f={...S.f,tec:[v.dataset.tf],range:'tutte'};show('agenda');return}
   const rm=t.closest('[data-trm]');if(rm){const id=rm.dataset.trm;S.modal={type:'confirm',danger:true,title:'Rimuovere il tecnico?',text:`${S.tec.get(id)?.nome||'Il tecnico'} non comparirà più nell'elenco. Pratiche e materiale già assegnati restano, da riassegnare. Per togliergli l'accesso rimuovilo anche dalla condivisione.`,ok:'Rimuovi',done:'Tecnico rimosso',fn:()=>S.db.doc('tecnici/'+id).delete()};renderModal()}
 });
 document.addEventListener('keydown',e=>{
