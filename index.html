@@ -43,6 +43,21 @@ header.app .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min
 .logo .mk{overflow:hidden;padding:0}.logo .mk svg{width:100%;height:100%;display:block}
 .logo b{font-family:var(--hf);font-size:22px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .logo small{display:block;font-size:12px;opacity:.6;font-weight:400}
+.gnav{order:3;width:100%;display:flex;gap:8px;margin:0 0 8px;position:relative}
+.mbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pris);color:var(--prink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;max-width:46%}
+.mbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbtn .chev{width:16px;height:16px;transition:transform .15s}.mbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.gsr{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:46px}
+.gsr input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}.gsr:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 22%,transparent)}
+.gnav[hidden],nav#tabs[hidden]{display:none!important}
+.gx{border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer;padding:0 4px}
+.mpanel,.gres{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:10px;max-height:72vh;overflow:auto;color:var(--ink)}
+.mpanel{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.mpanel[hidden],.gres[hidden]{display:none}
+.mpanel a{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 12px;border-radius:12px;background:var(--bar2);text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;min-height:84px}
+.mpanel a .i{width:26px;height:26px;color:var(--pri)}.mpanel a.on{background:var(--pris);color:var(--prink);outline:2px solid var(--pri)}
+.gres h5{margin:10px 6px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.gres h5:first-child{margin-top:2px}
+.gr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer}.gr:hover,.gr:focus{background:var(--bar2);outline:none}
+.gr .i{flex:none;width:22px;height:22px;color:var(--pri)}.gr b{display:block;font-size:15px}.gr small{display:block;color:var(--mute);font-size:13px;line-height:1.35}.gr mark{background:color-mix(in srgb,#facc15 55%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.gr .pill{margin-left:auto;flex:none}.gmore{padding:4px 10px 8px;color:var(--mute);font-size:13px}.gempty{padding:16px;text-align:center;color:var(--mute)}
 nav#tabs{display:flex;gap:4px;order:3;width:100%;margin:0 0 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 nav#tabs::-webkit-scrollbar{display:none}
 nav#tabs a{flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px;text-decoration:none;padding:8px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute);min-height:44px}
@@ -312,7 +327,9 @@ body.auth main{min-height:100vh;min-height:100dvh;display:grid;place-items:cente
 <body>
 <header class="app"><div class="wrap">
   <a class="logo" href="#agenda"><span class="mk"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <defs> <linearGradient id="bgH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#4f46e5"/></linearGradient> <radialGradient id="glowH" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#e0f2fe" stop-opacity=".55"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></radialGradient> <linearGradient id="shineH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient> </defs> <rect width="512" height="512" rx="112" fill="url(#bgH)"/> <rect width="512" height="512" rx="112" fill="url(#shineH)"/> <g fill="none" stroke-linecap="round"> <path d="M86 352 C170 352 186 176 256 176 S342 352 426 352" stroke="#fff" stroke-opacity=".18" stroke-width="58"/> <path d="M86 352 C170 352 186 176 256 176 S342 352 426 352" stroke="#fff" stroke-width="26"/> <path d="M86 392 C170 392 190 236 256 236 S342 392 426 392" stroke="#7dd3fc" stroke-width="9" stroke-opacity=".9"/> <path d="M86 312 C170 312 182 128 256 128 S342 312 426 312" stroke="#c7d2fe" stroke-width="9" stroke-opacity=".75"/> </g> <circle cx="256" cy="176" r="74" fill="url(#glowH)"/> <circle cx="256" cy="176" r="22" fill="#fff"/> <circle cx="148" cy="303" r="10" fill="#fff"/> <circle cx="364" cy="303" r="10" fill="#fff"/> </svg></span><span><b>GoFiber</b><small>Pratiche e magazzino FTTH</small></span></a>
-  <nav id="tabs"></nav>
+  <div id="gnav" class="gnav"><button type="button" class="mbtn" id="mbtn" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="mlab">Menu</span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="gsr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca seriale, materiale, PFS, pratica, indirizzo…" aria-label="Cerca in GoFiber"><button type="button" class="gx" id="gx" hidden aria-label="Cancella">×</button></div>
+  <div class="mpanel" id="mpanel" hidden></div><div class="gres" id="gres" hidden></div></div>
+  <nav id="tabs" hidden></nav>
   <div class="hr"><span class="who" id="who">Caricamento…</span><button class="thm bell" id="bell" hidden aria-label="Notifiche"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><a class="thm ft" href="https://napoltano.github.io/fiber-tools/" target="_blank" rel="noopener" title="FiberTools" aria-label="Apri FiberTools"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.8 1.8 0 0 0 2.6 2.6l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></svg><span>FiberTools</span></a><button class="thm" id="thm" aria-label="Cambia tema"></button></div>
 </div></header>
 <div id="localbar"></div><div id="netbar"></div>
@@ -544,10 +561,56 @@ function sbUpdate(id){
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.id?.startsWith('sb-')){sbUpdate(t.id.slice(3));if(e.inputType==='insertLineBreak'||/\n$/.test(t.value))play('scan')}});
 
+/* ---------- menu e ricerca generale ---------- */
+(()=>{const mb=()=>$('#mbtn'),mp=()=>$('#mpanel'),gr=()=>$('#gres'),gq=()=>$('#gq');
+  const closeM=()=>{if(mp())mp().hidden=true;if(mb())mb().setAttribute('aria-expanded','false')};const closeR=()=>{if(gr())gr().hidden=true};
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#mbtn')){const o=mp().hidden;closeR();mp().hidden=!o;mb().setAttribute('aria-expanded',String(o));return}
+    if(e.target.closest('#mpanel a')){closeM();return}
+    if(e.target.closest('#gx')){gq().value='';$('#gx').hidden=true;closeR();gq().focus();return}
+    const g=e.target.closest('[data-g]');if(g){e.preventDefault();closeR();gq().blur();gGo(g.dataset.g,g.dataset.v,g.dataset.w||'');return}
+    if(!e.target.closest('#gnav')){closeM();closeR()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeR()}if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&gq()){e.preventDefault();gq().focus()}});
+  let tm=null;document.addEventListener('input',e=>{if(e.target.id!=='gq')return;$('#gx').hidden=!e.target.value;clearTimeout(tm);tm=setTimeout(()=>{const q=e.target.value;closeM();if(q.trim().length<2){closeR();return}gr().innerHTML=gSearch(q);gr().hidden=false},120)});
+  document.addEventListener('focusin',e=>{if(e.target.id==='gq'&&e.target.value.trim().length>=2){gr().innerHTML=gSearch(e.target.value);gr().hidden=false}});
+  document.addEventListener('keydown',e=>{if(e.target.id==='gq'&&e.key==='Enter'){const f=gr().querySelector('[data-g]');if(f)f.click()}});
+  addEventListener('hashchange',()=>{closeM();closeR()});
+})();
+function gSearch(raw){const q=raw.trim().toLowerCase(),qc=q.replace(/[\s._\-\/]/g,''),out=[];
+  const has=(...a)=>a.some(x=>{const v=String(x??'').toLowerCase();return v&&(v.includes(q)||(qc.length>=3&&v.replace(/[\s._\-\/]/g,'').includes(qc)))});
+  const hl=t=>{t=String(t??'');const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+  const grp=(title,list,fn,max=6)=>{if(!list.length)return;out.push(`<h5>${title} · ${list.length}</h5>`+list.slice(0,max).map(fn).join('')+(list.length>max?`<div class="gmore">e altri ${list.length-max}: scrivi qualcosa in più</div>`:''))};
+  const row=(k,v,icon,title,sub,pill,w)=>`<button type="button" class="gr" data-g="${k}" data-v="${esc(v)}"${w?` data-w="${esc(w)}"`:''}>${ic(icon)}<span style="min-width:0"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>${pill||''}</button>`;
+  const pr=[...S.pr].filter(([id,p])=>has(p.ordine,p.idRisorsa,p.indirizzo,p.pfs,p.telefono,p.permuta,p.splitter,p.notaPr,p.committente,...tecsOf(p).map(tecName))).sort((a,b)=>(b[1].data||'').localeCompare(a[1].data||''));
+  grp('Pratiche',pr,([id,p])=>{const st=S.es.has(id)?'fatta':tecsOf(p).length?'assegnata':'libera';const[c,l]=stLab(id,st);return row('pr',id,'cal',hl(p.indirizzo||'Indirizzo non indicato'),`${esc(p.tipo||'')} · ordine ${hl(p.ordine||'—')} · ${esc(dmy(p.data||''))}${p.pfs?' · PFS '+hl(p.pfs):''}${tecsOf(p).length?' · '+esc(tecsOf(p).map(tecName).join(', ')):''}`,`<span class="pill ${p.sospesa&&st!=='fatta'?'sosp':c}">${p.sospesa&&st!=='fatta'?'Sospesa':l}</span>`)});
+  const ar=[...S.es].filter(([id,e])=>!S.pr.has(id)&&e.snap&&has(e.snap.ordine,e.snap.idRisorsa,e.snap.indirizzo,e.snap.pfs));
+  grp('Archivio',ar,([id,e])=>row('pr',id,'arch',hl(e.snap.indirizzo||'—'),`ordine ${hl(e.snap.ordine||'—')} · ${esc(dmy(e.snap.data||''))}`));
+  const mine=u=>S.admin||u.tecnicoId===S.me;
+  const un=[...S.un.values()].filter(u=>mine(u)&&has(u.seriale,u.ordine,u.idRisorsa)).sort((a,b)=>String(a.seriale).length-String(b.seriale).length);
+  grp('Seriali',un,u=>{const[c,l]=uLab(u);return row('un',u.seriale,'bc',hl(u.seriale),`${esc(prodName(u.prodottoId))} · ${esc(u.committente||'')}${u.tecnicoId?' · '+esc(tecName(u.tecnicoId)):''}${u.ordine?' · ordine '+hl(u.ordine):''}${u.nota?' · '+hl(u.nota):''}`,`<span class="pill ${c}">${esc(l.split(' · ')[0])}</span>`,u.prodottoId)},8);
+  const pd=[...S.pd].filter(([id,p])=>has(p.nome,p.codice));
+  grp('Materiali',pd,([id,p])=>{const l=[...S.un.values()].filter(u=>u.prodottoId===id&&mine(u)),c=counts(l);return row('pd',id,'box',hl(p.nome),`${c.magazzino} in magazzino · ${c.tecnico} ai tecnici · ${c.installato} installati${p.codice?' · codice '+hl(p.codice):''}`)});
+  const rf=[...S.rf.values()].filter(r=>(S.admin||r.tecnicoId===S.me||r.stato==='libero')&&has(r.codice,r.ordine));
+  grp('RFID',rf,r=>row('rf',r.codice,'rfid',hl(r.codice),`${esc(r.committente||'')}${r.ordine?' · ordine '+hl(r.ordine):''}`,`<span class="pill ${r.stato==='usato'?'ok':'neu'}">${r.stato==='usato'?'Usato':'Libero'}</span>`));
+  if(qc.length>=3){const seen=new Set(),pf=[];for(const [k,l] of S.pfs){if(seen.has(l.n))continue;if(k.includes(qc.toUpperCase())){seen.add(l.n);pf.push(l)}if(pf.length>40)break}
+    grp('PFS',pf,l=>{const n=[...S.pr.values()].filter(p=>pk(p.pfs)===pk(l.n)).length;return `<a class="gr" href="${navLL(l.lat,l.lng)}" target="_blank" rel="noopener">${ic('pin')}<span><b>${hl(l.n)}</b><small>${l.a?'anello '+esc(l.a)+' · ':''}${n?n+(n===1?' pratica':' pratiche')+' · ':''}tocca per navigare</small></span></a>`})}
+  const cr=[...S.cr].filter(([id,c])=>id!=='aziende'&&has(c.titolo,c.utente,c.note,c.azienda));
+  grp('Credenziali',cr,([id,c])=>row('cr',c.azienda||'',"key",hl(c.titolo||c.utente||''),`${esc(c.azienda||'')}${c.utente?' · utente '+hl(c.utente):''}${c.note?' · '+hl(c.note):''}`));
+  if(S.admin){const tu=[...S.tec].filter(([id,t])=>has(t.nome,t.email,t.telefono));grp('Utenti',tu,([id,t])=>row('tu',id,'user',hl(t.nome||'—'),esc(RUOLI[S.roles.get(id)?.ruolo]||'')))}
+  return out.length?out.join(''):`<div class="gempty">Nessun risultato per “${esc(raw.trim())}”</div>`}
+function gGo(k,v,w){
+  if(k==='pr'){S.modal={type:'detail',id:v};renderModal();return}
+  if(k==='un'||k==='pd'){if(!S.admin){S.matQ=v;show('materiale');return}S.mag.tab='prodotti';S.mag.prod=k==='pd'?v:w;S.mag.comm='';S.mag.pst='';S.mag.pq=k==='un'?v:'';if(S.view==='magazzino')render();else show('magazzino');if(k==='un')setTimeout(()=>{const t=$('#ptab');if(t){const y=t.getBoundingClientRect().top+scrollY-170;scrollTo({top:y,behavior:'smooth'})}},120);return}
+  if(k==='rf'){const r=S.rf.get(rfk(v));if(r){S.rfv.comm=r.committente;S.rfv.q=r.codice;S.rfv.f='tutti'}if(S.view==='rfid')render();else show('rfid');return}
+  if(k==='cr'){S.crv.az=v;if(S.view==='credenziali')render();else show('credenziali');return}
+  if(k==='tu'){show('tecnici');return}
+}
+
 /* ---------- navigazione ---------- */
 const views=()=>S.boss?['agenda','nuova','archivio','report','magazzino','rfid','credenziali','tecnici','impostazioni']:S.admin?['agenda','nuova','archivio','report','magazzino','rfid','credenziali']:['agenda','materiale','rfid','credenziali','resa','profilo'];
 function tabs(){
   const lab=S.admin?{agenda:['cal','Agenda'],nuova:['plus',S.editId?'Modifica':'Nuova pratica'],archivio:['arch','Archivio'],report:['chart','Riepilogo'],magazzino:['box','Magazzino'],rfid:['rfid','RFID'],credenziali:['key','Credenziali'],tecnici:['users','Utenti'],impostazioni:['gear','Impostazioni']}:{agenda:['cal','Le mie pratiche'],archivio:['arch','Archivio'],materiale:['box','Il mio materiale'],rfid:['rfid','RFID'],credenziali:['key','Credenziali'],resa:['chart','La mia resa'],profilo:['user','Profilo']};
+  S.navLab=lab;const okN=S.state==='ok'&&!S.gate;$('#gnav').hidden=!okN;if(okN){$('#mlab').textContent=(lab[S.view]||lab.agenda)[1];$('#mpanel').innerHTML=views().map(v=>`<a href="#${v}" class="${S.view===v?'on':''}">${ic(lab[v][0])}<span>${lab[v][1]}</span></a>`).join('')}
   $('#tabs').innerHTML=(S.state==='ok'&&!S.gate)?views().map(v=>`<a href="#${v}" class="${S.view===v?'on':''}">${ic(lab[v][0])}<span>${lab[v][1]}</span></a>`).join(''):'';
   gemPaint();$('#who').textContent=S.state!=='ok'?'Non connesso':S.gate?'Accesso':(S.isOwner?'Proprietario':(S.tec.get(S.me)?.nome||'')+' · '+(RUOLI[S.role]||''));
 }
